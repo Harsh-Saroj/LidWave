@@ -1,4 +1,4 @@
-# LidWave 🎵
+# LidWave 
 
 A real-time **spatial gesture & tilt-controlled musical instrument** that turns your **laptop lid** into a pitch controller and your **webcam** into a hand-tracking volume & instrument deck.
 
@@ -7,32 +7,27 @@ A real-time **spatial gesture & tilt-controlled musical instrument** that turns 
 
 ---
 
-## 💡 Origin, Logic & AI Credits
+## Origin, Logic & AI Credits
 
-I want to be completely transparent about how **LidWave** was built:
+The idea of using the laptop lid for pitch, read from the phone's accelerometer, and the webcam for volume and finger gestures, is mine. So is the build order, from `stage1.py` through `app.py`.
 
-- **Core Idea, Logic & Build Architecture — Harsh Saroj**
-  The concept of fusing laptop lid inclination (via phone accelerometer) with webcam hand height for volume and finger-count gestures to switch instruments—along with the step-by-step engineering progression from `stage1.py` through `app.py`—was **my own thinking and design**.
-- **Code Implementation — Harsh Saroj + Claude**
-  The Python synthesis, OpenCV/MediaPipe detection, and Phyphox sensor scripts were written by me with coding assistance from **Claude**.
-- **UI/UX Redesign, 3D Web Studio & Packaging — Antigravity**
-  The cosmic obsidian-and-gold 3D interface (inspired by *JUNKBRANDING* from Awwwards 3D), in-browser Web Audio / MediaPipe JS / WebRTC QR phone pairing, Surge deployment, and standalone PyInstaller `LidWave.exe` build were created with help from **Antigravity**.
+The Python synthesis, the OpenCV and MediaPipe detection, and the Phyphox scripts were written by me with coding help from **Claude**.
+
+The 3D interface, the in-browser Web Audio and MediaPipe JS, the WebRTC QR phone pairing, the Surge deployment and the PyInstaller `LidWave.exe` build were made with help from **Antigravity**.
 
 ---
 
-## ✨ Features
+## Features
 
-- **Pitch Control (`70°–130°` → G3 Pentatonic Scale):** Smoothly maps laptop lid tilt (via Phyphox `accY` / `accZ` locally, or built-in WebRTC QR phone pairing on the website) to **`Sa, Re, Ga, Pa, Dha, Sa′, Re′, Ga′`** (`196.0 Hz` – `493.9 Hz`).
-- **Hand Height → Volume:** MediaPipe tracks your palm height to control dynamics smoothly; making a **fist** silences the instrument cleanly.
-- **6 Instruments via Finger Gestures:** Debounced switching across harmonic additive waveforms.
-- **3D Cosmic Stage:** Real-time Three.js golden orbital stage with 6 morphing instrument sculptures, live waveform oscilloscope, edge-anchored telemetry HUD, and framed camera portal.
-- **Two Ways to Play:**
-  1. **Local Desktop (`app.py` or `LidWave.exe`):** Exact Python `sounddevice` + OpenCV + MediaPipe + local Wi-Fi Phyphox support.
-  2. **Browser Web Studio (`https://lidwave.surge.sh`):** Zero setup—uses bundled `hand_landmarker.task`, Web Audio API synth, **QR Phone Lid Pairing (WebRTC)** on PC, and **Mobile Solo Mode** on phones.
+- **Pitch from the lid.** The phone on the lid sends its tilt, and the angle between 70 and 130 degrees is cut into 8 notes: a G major pentatonic from 196 Hz to 493.9 Hz. On the website the phone pairs with a QR code instead of Phyphox.
+- **Volume from your hand.** The webcam tracks your palm height, and a fist mutes the note.
+- **Six instruments by finger pattern.** Hold a pattern for a few frames and the instrument switches. The list is in the next section.
+- **A 3D stage in the browser.** It reacts while you play, with a live waveform and a camera window in the corner.
+- **Two ways to play.** The desktop app does the sound in Python and reads the phone over Wi-Fi with Phyphox. The browser version needs no install, but it needs internet, because MediaPipe and Three.js load from a CDN.
 
 ---
 
-## 🖐️ Instrument Gestures
+##  Instrument Gestures
 
 | # | Instrument | Gesture (`Index, Middle, Ring, Little`) | Sound Profile |
 |---|---|---|---|
@@ -47,7 +42,7 @@ I want to be completely transparent about how **LidWave** was built:
 
 ---
 
-## 🚀 How to Run (Windows PowerShell)
+##  How to Run (Windows PowerShell)
 
 ### Option 1 — Run from Source (`app.py`)
 ```powershell
@@ -70,7 +65,7 @@ Open **https://lidwave.surge.sh** (zero downloads, zero commands).
 
 ---
 
-## 🗂️ Project Structure & Build Progression
+##  Project Structure & Build Progression
 
 - `stage1.py` → `stage4.py` — Early lid-angle tracking & audio synthesis prototypes
 - `phone.py` — Standalone Phyphox accelerometer angle reader
