@@ -1,0 +1,4039 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LidWave — Spatial Gesture Instrument Studio</title>
+<meta name="description" content="A cosmic 3D gesture- and tilt-controlled musical instrument studio inspired by JUNKBRANDING.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --void: #030308;
+  --indigo: #090a1c;
+  --nebula: #111433;
+  --gold: #f5b85b;
+  --gold-bright: #ffe1a1;
+  --gold-deep: #8c5319;
+  --gold-soft: rgba(245, 184, 91, 0.16);
+  --gold-line: rgba(245, 184, 91, 0.28);
+  --gold-glow: rgba(245, 184, 91, 0.42);
+  --ink: #f4f1ea;
+  --muted: rgba(244, 241, 234, 0.72);
+  --faint: rgba(244, 241, 234, 0.34);
+  --panel: rgba(6, 7, 18, 0.62);
+  --line: rgba(255, 255, 255, 0.1);
+  --ok: #8de6b3;
+  --warn: #ff8e6b;
+  --font-display: "Syne", system-ui, -apple-system, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--void);
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 90% 65% at 50% 42%, rgba(28, 30, 82, 0.42) 0%, rgba(7, 8, 22, 0.88) 46%, var(--void) 100%);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle cosmic grain & halftone vignette */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    radial-gradient(rgba(245, 184, 91, 0.055) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(circle at 50% 48%, transparent 18%, black 100%);
+  -webkit-mask-image: radial-gradient(circle at 50% 48%, transparent 18%, black 100%);
+  opacity: 0.7;
+}
+
+#stage-canvas, #fallback-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+  pointer-events: none;
+}
+
+#fallback-canvas {
+  display: none;
+}
+
+.wave-canvas {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin-top: 10px;
+  border: 1px solid rgba(245, 184, 91, 0.14);
+  background: rgba(2, 3, 10, 0.55);
+}
+
+.setup-advanced {
+  display: none;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.setup-advanced.open {
+  display: block;
+}
+
+.how-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.how-pill {
+  padding: 9px 8px;
+  border: 1px solid rgba(245, 184, 91, 0.16);
+  background: rgba(245, 184, 91, 0.04);
+  text-align: center;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.how-pill strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: var(--gold-bright);
+  margin-bottom: 2px;
+  letter-spacing: 0.04em;
+}
+
+/* PC <-> Phone QR Pairing Modal & Phone Lid Controller View */
+#pair-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 52;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 2, 7, 0.8);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+#pair-modal.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pair-body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  align-items: center;
+  margin: 14px 0;
+}
+
+#pair-qr {
+  width: 156px;
+  height: 156px;
+  padding: 10px;
+  background: #ffffff;
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 28px rgba(245, 184, 91, 0.25);
+  display: block;
+}
+
+.pair-code {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--gold-bright);
+  margin: 4px 0 8px;
+}
+
+.pair-url {
+  font-size: 10px;
+  color: var(--muted);
+  word-break: break-all;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  background: rgba(2, 3, 10, 0.65);
+}
+
+.pair-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.pair-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+
+.pair-status.ok {
+  color: var(--ok);
+}
+
+.pair-status.ok i {
+  background: var(--ok);
+  box-shadow: 0 0 10px var(--ok);
+}
+
+/* Dedicated Phone Lid Controller Screen (?phone=XXXX) */
+#phone-view {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 28px 20px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 38%, #161942 0%, #04040c 68%, #020206 100%);
+  overflow: hidden;
+}
+
+#phone-view.active {
+  display: flex;
+}
+
+.phone-angle {
+  font-family: var(--font-display);
+  font-size: clamp(4.2rem, 20vw, 7rem);
+  font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(180deg, #fff 0%, #ffe1a1 55%, #c78432 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.phone-note {
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: var(--gold-bright);
+  letter-spacing: 0.08em;
+}
+
+.phone-track {
+  width: min(86vw, 320px);
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.phone-track i {
+  display: block;
+  height: 100%;
+  width: 33%;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold), var(--gold-bright));
+  box-shadow: 0 0 16px var(--gold);
+  transition: width 0.06s linear;
+}
+
+@media (max-width: 520px) {
+  .pair-body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+}
+
+/* Initial Phyphox URL Setup Modal */
+#setup-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 2, 7, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+#setup-modal.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.setup-card {
+  width: min(100%, 460px);
+  padding: 28px 26px 24px;
+  background: linear-gradient(165deg, rgba(14, 16, 38, 0.96) 0%, rgba(5, 6, 16, 0.98) 100%);
+  border: 1px solid var(--gold-line);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75), 0 0 42px rgba(245, 184, 91, 0.14);
+  position: relative;
+}
+
+.setup-card::before,
+.setup-card::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--gold);
+  border-style: solid;
+  pointer-events: none;
+}
+.setup-card::before { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+.setup-card::after { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
+
+.setup-card h2 {
+  margin: 4px 0 8px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--gold-bright);
+}
+
+.setup-card p {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.setup-field label {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 7px;
+}
+
+.setup-field input {
+  width: 100%;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink);
+  background: rgba(2, 3, 10, 0.85);
+  border: 1px solid var(--gold-soft);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.setup-field input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 16px rgba(245, 184, 91, 0.18);
+}
+
+.setup-note {
+  margin-top: 10px;
+  padding: 9px 11px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--muted);
+  border-left: 2px solid var(--gold-line);
+  background: rgba(245, 184, 91, 0.05);
+}
+
+.setup-note.warn {
+  border-left-color: var(--warn);
+  color: #ffc5b4;
+  background: rgba(255, 142, 107, 0.08);
+}
+
+.setup-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.setup-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cam-gesture-chip {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: rgba(3, 3, 10, 0.82);
+  border: 1px solid var(--gold-line);
+  color: var(--gold-bright);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Preloader veil */
+#preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at center, #0e1026 0%, #020206 72%);
+  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.75s ease;
+}
+
+#preloader.done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-orbit {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  display: grid;
+  place-items: center;
+}
+
+.loader-orbit::before,
+.loader-orbit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 184, 91, 0.16);
+}
+
+.loader-orbit::before {
+  border-top-color: var(--gold);
+  box-shadow: 0 0 28px rgba(245, 184, 91, 0.25);
+  animation: spin 1.2s linear infinite;
+}
+
+.loader-orbit::after {
+  inset: 14px;
+  border-bottom-color: var(--gold-bright);
+  animation: spin 2.1s linear infinite reverse;
+}
+
+.loader-orbit span {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  color: var(--gold-bright);
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Scroll warp vignette on instrument change */
+#warp-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 222, 150, 0.24) 0%, rgba(245, 184, 91, 0.08) 28%, transparent 65%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+#warp-flash.active {
+  opacity: 1;
+  transition: opacity 0.08s ease;
+}
+
+/* Micro-HUD Top Navigation (JUNKBRANDING style) */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 58px;
+  padding: 0 clamp(16px, 3vw, 40px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  z-index: 20;
+  background: linear-gradient(180deg, rgba(3, 3, 8, 0.86) 0%, rgba(3, 3, 8, 0) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-self: start;
+  min-width: 0;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 12px var(--gold), 0 0 24px var(--gold-glow);
+  animation: pulseDot 2.2s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.35); opacity: 1; }
+}
+
+.status-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: rgba(5, 6, 16, 0.52);
+  white-space: nowrap;
+}
+
+.pill-status i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.pill-status.ok {
+  border-color: rgba(141, 230, 179, 0.32);
+  color: var(--ok);
+}
+
+.pill-status.ok i {
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok);
+}
+
+.pill-status.gold {
+  border-color: var(--gold-line);
+  color: var(--gold-bright);
+}
+
+.pill-status.gold i {
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+}
+
+.micro-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.8vw, 28px);
+  justify-self: center;
+}
+
+.micro-nav a {
+  position: relative;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 6px 0;
+  transition: color 0.25s ease;
+  white-space: nowrap;
+}
+
+.micro-nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 1px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.micro-nav a:hover,
+.micro-nav a.active {
+  color: var(--gold-bright);
+}
+
+.micro-nav a:hover::after,
+.micro-nav a.active::after {
+  transform: scaleX(1);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
+}
+
+/* Signature framed SOUND toggle */
+.frame-btn {
+  appearance: none;
+  border: 1px solid var(--gold-line);
+  background: rgba(8, 9, 22, 0.56);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 8px 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  white-space: nowrap;
+}
+
+.frame-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  box-shadow: 0 0 18px rgba(245, 184, 91, 0.18);
+}
+
+.frame-btn.active {
+  background: rgba(245, 184, 91, 0.15);
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+.frame-btn.muted {
+  border-color: rgba(255, 142, 107, 0.42);
+  color: var(--warn);
+}
+
+.frame-btn.live-cta {
+  background: linear-gradient(135deg, rgba(245, 184, 91, 0.28) 0%, rgba(140, 83, 25, 0.28) 100%);
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  box-shadow: 0 0 18px rgba(245, 184, 91, 0.22);
+}
+
+.frame-btn.live-cta.running {
+  background: rgba(141, 230, 179, 0.16);
+  border-color: rgba(141, 230, 179, 0.65);
+  color: var(--ok);
+  box-shadow: 0 0 18px rgba(141, 230, 179, 0.2);
+}
+
+.tilt-mini-btn {
+  appearance: none;
+  border: 1px solid var(--gold-soft);
+  background: rgba(245, 184, 91, 0.06);
+  color: var(--gold-bright);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tilt-mini-btn:hover,
+.tilt-mini-btn.active {
+  border-color: var(--gold);
+  background: rgba(245, 184, 91, 0.2);
+}
+
+.frame-btn:focus-visible,
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.eq-bars span {
+  display: block;
+  width: 2px;
+  height: 4px;
+  background: currentColor;
+  transition: height 0.15s ease;
+}
+
+.frame-btn.sound-on .eq-bars span:nth-child(1) { animation: eq 0.65s ease-in-out infinite alternate; }
+.frame-btn.sound-on .eq-bars span:nth-child(2) { animation: eq 0.48s ease-in-out infinite alternate 0.16s; }
+.frame-btn.sound-on .eq-bars span:nth-child(3) { animation: eq 0.72s ease-in-out infinite alternate 0.08s; }
+
+@keyframes eq {
+  from { height: 3px; }
+  to { height: 11px; }
+}
+
+/* Main content wrapper */
+main {
+  position: relative;
+  z-index: 5;
+}
+
+/* Full-viewport Stage Hero */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 78px clamp(16px, 3vw, 40px) 28px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: stretch;
+  gap: 14px;
+}
+
+/* Center stage grid: left telemetry | open 3D orb center | right camera portal */
+.stage-grid {
+  display: grid;
+  grid-template-columns: minmax(190px, 240px) minmax(0, 1fr) minmax(210px, 270px);
+  gap: clamp(12px, 2vw, 28px);
+  align-items: center;
+  position: relative;
+  min-width: 0;
+}
+
+.stage-grid > *,
+.hero-dock > * {
+  min-width: 0;
+}
+
+/* Subtle top telemetry strip inside hero */
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 16px;
+  pointer-events: none;
+  max-width: 100%;
+}
+
+.meta-tag {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  max-width: 100%;
+}
+
+.meta-tag strong {
+  color: var(--gold-bright);
+  font-weight: 400;
+}
+
+.meta-tag.right {
+  text-align: right;
+}
+
+/* Edge-anchored floating callout panels */
+.hud-panel {
+  background: var(--panel);
+  border: 1px solid var(--gold-soft);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  padding: 16px;
+  position: relative;
+  transition: border-color 0.3s ease;
+}
+
+.hud-panel::before,
+.hud-panel::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-color: var(--gold);
+  border-style: solid;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.hud-panel::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1px 0 0 1px;
+}
+
+.hud-panel::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1px 1px 0;
+}
+
+.hud-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.hud-label .val {
+  color: var(--gold-bright);
+}
+
+/* Lid angle arc gauge */
+.gauge-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.angle-svg {
+  width: 100%;
+  max-width: 210px;
+  height: auto;
+  overflow: visible;
+}
+
+.angle-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.angle-big {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--gold-bright);
+  line-height: 1;
+}
+
+.angle-sub {
+  text-align: right;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.meter-row {
+  margin-top: 14px;
+}
+
+.meter-track {
+  height: 3px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold), var(--gold-bright));
+  box-shadow: 0 0 12px var(--gold-glow);
+  transition: width 0.08s linear;
+}
+
+.callout-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.callout-stat span {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.callout-stat strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 400;
+}
+
+/* Centerpiece Title Layered Below 3D Orbital Stage */
+.center-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: center;
+  min-height: clamp(320px, 48vh, 460px);
+  padding: 0 8px 6px;
+  position: relative;
+  pointer-events: none;
+  max-width: 100%;
+}
+
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 6px;
+  text-shadow: 0 0 18px rgba(245, 184, 91, 0.4), 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+.hero-kicker .sep {
+  width: 24px;
+  height: 1px;
+  background: var(--gold-line);
+}
+
+#inst-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 5.8vw, 5.4rem);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 0.96;
+  text-transform: uppercase;
+  max-width: 100%;
+  background: linear-gradient(180deg, #ffffff 0%, #f7e6c4 52%, #cf8d3b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 12px 34px rgba(0, 0, 0, 0.85));
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+#inst-title.switching {
+  opacity: 0.15;
+  transform: translateY(10px) scale(0.96);
+}
+
+.hero-subtitle {
+  margin: 10px 0 0;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  max-width: 100%;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+}
+
+.hero-subtitle strong {
+  color: var(--gold-bright);
+  font-weight: 400;
+}
+
+/* Camera Portal (right edge) */
+.cam-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: radial-gradient(circle at 50% 45%, rgba(245, 184, 91, 0.08), rgba(4, 5, 14, 0.95));
+  border: 1px solid var(--line);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.cam-frame img,
+.cam-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.cam-frame img {
+  filter: contrast(1.06) saturate(0.75) sepia(0.16);
+}
+
+.cam-frame.has-feed img,
+.cam-frame.has-canvas canvas {
+  opacity: 0.94;
+}
+
+.cam-frame.has-canvas .cam-placeholder {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cam-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: opacity 0.3s ease;
+}
+
+.cam-frame.has-feed .cam-placeholder {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reticle-ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px dashed rgba(245, 184, 91, 0.4);
+  display: grid;
+  place-items: center;
+  animation: spin 10s linear infinite;
+}
+
+.reticle-ring::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.cam-overlay-line {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.55;
+  animation: scan 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes scan {
+  0%, 100% { transform: translateY(-2px); opacity: 0.25; }
+  50% { transform: translateY(-130px); opacity: 0.68; }
+}
+
+.cam-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cam-caption .hand-state {
+  color: var(--gold-bright);
+}
+
+/* Bottom Precision Swara Dock */
+.hero-dock {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--gold-soft);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.inst-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn {
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  background: rgba(245, 184, 91, 0.1);
+}
+
+.counter {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  padding: 0 6px;
+  min-width: 62px;
+  text-align: center;
+}
+
+.counter strong {
+  color: var(--gold-bright);
+  font-weight: 400;
+}
+
+/* Swara pitch scrubber */
+.swara-rail {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.swara-node {
+  appearance: none;
+  font-family: inherit;
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  padding: 8px 4px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  color: var(--muted);
+}
+
+.swara-node:hover {
+  border-color: var(--gold-line);
+  color: var(--ink);
+  background: rgba(245, 184, 91, 0.08);
+}
+
+.swara-node .s-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.swara-node .s-hz {
+  display: block;
+  margin-top: 2px;
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+
+.swara-node.active {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(245, 184, 91, 0.26) 0%, rgba(245, 184, 91, 0.08) 100%);
+  color: var(--gold-bright);
+  box-shadow: 0 0 22px rgba(245, 184, 91, 0.25), inset 0 1px 0 rgba(255, 236, 190, 0.45);
+  transform: translateY(-2px);
+}
+
+.swara-node.active .s-hz {
+  opacity: 1;
+}
+
+/* Master Volume hairline slider */
+.master-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 170px;
+}
+
+.master-ctrl label {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.master-ctrl input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 96px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold) var(--pct, 70%), rgba(255, 255, 255, 0.18) var(--pct, 70%));
+  outline: none;
+  cursor: pointer;
+}
+
+.master-ctrl input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+  border: 2px solid var(--void);
+  box-shadow: 0 0 12px var(--gold);
+  cursor: pointer;
+}
+
+.master-ctrl input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+  border: 2px solid var(--void);
+  box-shadow: 0 0 12px var(--gold);
+  cursor: pointer;
+}
+
+.master-val {
+  font-size: 10px;
+  color: var(--gold-bright);
+  min-width: 30px;
+  text-align: right;
+}
+
+/* Sections below stage */
+.section {
+  position: relative;
+  padding: clamp(64px, 9vw, 110px) clamp(16px, 4vw, 64px);
+  border-top: 1px solid rgba(245, 184, 91, 0.12);
+  background: linear-gradient(180deg, rgba(3, 3, 8, 0.72) 0%, rgba(5, 6, 16, 0.88) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  max-width: 1320px;
+  margin: 0 auto 38px;
+}
+
+.section-kicker {
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+
+.section h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.2vw, 3.6rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.02;
+}
+
+.section-desc {
+  max-width: 440px;
+  color: var(--muted);
+  margin: 0;
+  font-size: 12px;
+}
+
+/* Instruments World Deck — Balanced 3x2 grid on desktop */
+.inst-grid {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.inst-card {
+  appearance: none;
+  text-align: left;
+  width: 100%;
+  background: rgba(7, 8, 22, 0.72);
+  border: 1px solid var(--line);
+  padding: 24px;
+  color: var(--ink);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.inst-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 85% 15%, rgba(245, 184, 91, 0.14), transparent 55%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.inst-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--gold-line);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+.inst-card:hover::before,
+.inst-card.active::before {
+  opacity: 1;
+}
+
+.inst-card.active {
+  border-color: var(--gold);
+  background: linear-gradient(160deg, rgba(245, 184, 91, 0.12) 0%, rgba(8, 9, 24, 0.88) 70%);
+  box-shadow: 0 0 36px rgba(245, 184, 91, 0.14);
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card-top .badge-active {
+  color: var(--gold-bright);
+  border: 1px solid var(--gold-line);
+  padding: 2px 7px;
+}
+
+.card-svg {
+  width: 100%;
+  height: 78px;
+  fill: none;
+  stroke: var(--gold-bright);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 10px rgba(245, 184, 91, 0.22));
+  transition: transform 0.35s ease;
+}
+
+.inst-card:hover .card-svg {
+  transform: scale(1.04);
+}
+
+.card-name {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  margin: 0;
+}
+
+.card-gesture {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 4px 0 0;
+}
+
+/* Real harmonic bars matching app.py */
+.harmonics {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 28px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.harmonics span {
+  flex: 1;
+  background: linear-gradient(180deg, var(--gold-bright), rgba(245, 184, 91, 0.22));
+  border-radius: 1px 1px 0 0;
+  opacity: 0.72;
+}
+
+.inst-card.active .harmonics span {
+  opacity: 1;
+}
+
+.card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Gesture Matrix Section — Balanced 3x2 grid on desktop */
+.gesture-grid {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.gesture-card {
+  border: 1px solid var(--line);
+  background: rgba(6, 7, 18, 0.66);
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gesture-card.active {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 24px rgba(245, 184, 91, 0.08);
+}
+
+.finger-viz {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  height: 58px;
+  padding: 6px 0;
+}
+
+.finger {
+  width: 12px;
+  border-radius: 6px 6px 3px 3px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  transition: all 0.25s ease;
+}
+
+.finger.f1 { height: 42px; }
+.finger.f2 { height: 50px; }
+.finger.f3 { height: 45px; }
+.finger.f4 { height: 34px; }
+
+.finger.up {
+  background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 14px rgba(245, 184, 91, 0.45);
+}
+
+.finger.down {
+  height: 16px;
+}
+
+.gesture-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.gesture-card p {
+  margin: 0;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Calibration / Guide Section */
+.guide-grid {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.guide-card {
+  border: 1px solid var(--line);
+  background: rgba(6, 7, 18, 0.68);
+  padding: 26px 24px;
+}
+
+.guide-num {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--gold);
+  margin-bottom: 12px;
+}
+
+.guide-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.guide-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.kbd-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--gold-soft);
+  background: rgba(245, 184, 91, 0.06);
+  font-size: 10px;
+  color: var(--ink);
+}
+
+.kbd kbd {
+  font-family: var(--font-mono);
+  color: var(--gold-bright);
+}
+
+/* Demo Simulation Interactive Bar — docked cleanly inside hero flow (zero overlap) */
+#demo-bar {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 9px 16px;
+  background: rgba(10, 11, 28, 0.9);
+  border: 1px solid var(--gold);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 22px rgba(245, 184, 91, 0.18);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+#demo-bar.visible {
+  display: flex;
+}
+
+#demo-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#demo-bar input[type="range"] {
+  accent-color: var(--gold);
+  width: 82px;
+}
+
+.demo-tag {
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+
+footer {
+  position: relative;
+  z-index: 5;
+  padding: 36px clamp(16px, 4vw, 64px);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #020206;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+footer strong {
+  color: var(--gold-bright);
+  font-weight: 400;
+}
+
+/* Responsive layouts */
+@media (max-width: 1040px) {
+  .stage-grid {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "center center"
+      "left right";
+    align-items: end;
+  }
+  .center-stage {
+    grid-area: center;
+    min-height: 290px;
+  }
+  .left-hud { grid-area: left; }
+  .right-hud { grid-area: right; }
+  .hero-dock {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .inst-stepper, .master-ctrl {
+    justify-content: center;
+  }
+  .inst-grid, .gesture-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .topbar {
+    grid-template-columns: 1fr auto;
+    height: auto;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .nav-actions {
+    gap: 5px;
+  }
+  .nav-actions .frame-btn {
+    padding: 6px 8px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+  #demo-toggle, #url-btn {
+    display: none;
+  }
+  .micro-nav, .status-pills {
+    display: none;
+  }
+  .hero {
+    padding: 72px 14px 24px;
+  }
+  .meta-tag.right {
+    text-align: left;
+  }
+  .stage-grid {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "center"
+      "left"
+      "right";
+  }
+  .center-stage {
+    min-height: 230px;
+  }
+  #inst-title {
+    font-size: clamp(1.9rem, 9.4vw, 3.1rem);
+    letter-spacing: 0.03em;
+  }
+  .hero-subtitle {
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+  }
+  .swara-rail {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .inst-grid, .gesture-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<canvas id="stage-canvas" aria-hidden="true"></canvas>
+<canvas id="fallback-canvas" aria-hidden="true"></canvas>
+<div id="warp-flash" aria-hidden="true"></div>
+
+<div id="preloader" aria-hidden="true">
+  <div class="loader-orbit"><span>LIDWAVE</span></div>
+</div>
+
+<!-- Dedicated Phone Lid Controller Screen (only when opened via ?phone=CODE QR link) -->
+<div id="phone-view" role="main" aria-label="Phone Lid Sensor Controller">
+  <div class="section-kicker" style="margin:0">LidWave · Phone Lid Sensor</div>
+  <div id="phone-conn-status" class="pair-status"><i></i>Ready to connect</div>
+  <div class="phone-angle" id="phone-angle">90°</div>
+  <div class="phone-note" id="phone-note">Sa · 196 Hz</div>
+  <div class="phone-track"><i id="phone-bar"></i></div>
+  <p style="max-width:300px;color:var(--muted);font-size:11px;margin:0">Room <strong id="phone-room" style="color:var(--gold-bright)">----</strong> · <span id="phone-sensor-label">Starting accelerometer…</span></p>
+  <button id="phone-start-btn" class="frame-btn live-cta" type="button" style="padding:14px 24px;font-size:11px">Enable Tilt Sensor</button>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button id="phone-zero-btn" class="frame-btn" type="button">Zero (Set 90°)</button>
+    <a class="frame-btn" href="?" style="text-decoration:none">Play Solo Instead</a>
+  </div>
+</div>
+
+<!-- PC <-> Phone QR Pairing Modal -->
+<div id="pair-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pair-title">
+  <div class="setup-card" style="width:min(100%, 520px)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div class="section-kicker" style="margin:0">Wireless Lid Link · WebRTC</div>
+      <button id="pair-close" class="icon-btn" type="button" aria-label="Close pairing modal" style="width:28px;height:28px">×</button>
+    </div>
+    <h2 id="pair-title">Pair Phone Lid Sensor</h2>
+    <p style="margin-bottom:8px">Scan this QR code with your phone camera—no app, no Python, no IP typing. Rest your phone on your laptop lid while your PC webcam tracks hand gestures &amp; plays sound.</p>
+    <div class="pair-body">
+      <canvas id="pair-qr" width="156" height="156" aria-label="QR code to pair phone"></canvas>
+      <div>
+        <div style="font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted)">Room Code</div>
+        <div class="pair-code" id="pair-code">----</div>
+        <div class="pair-url" id="pair-url">Generating secure link…</div>
+        <div class="pair-status" id="pair-status"><i></i>Waiting for phone…</div>
+      </div>
+    </div>
+    <div class="setup-row" style="margin-top:8px">
+      <button id="pair-copy" class="frame-btn" type="button" style="justify-content:center">Copy Link</button>
+      <button id="pair-new" class="frame-btn" type="button" style="justify-content:center">New Code</button>
+    </div>
+    <div class="setup-row" style="margin-top:8px">
+      <button id="pair-start-play" class="frame-btn live-cta" type="button" style="justify-content:center">Start Cam &amp; Sound</button>
+      <button id="pair-open-phyphox" class="frame-btn" type="button" style="justify-content:center">Use Phyphox</button>
+    </div>
+  </div>
+</div>
+
+<!-- Zero-Command Welcome & Optional Phyphox Modal -->
+<div id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+  <div class="setup-card">
+    <div class="section-kicker" id="setup-kicker" style="margin:0">Built-In Web Studio · Zero Setup</div>
+    <h2 id="setup-title">Play LidWave</h2>
+    <p id="setup-desc">No terminal, no Python, no commands. Click once to play live instruments with webcam hand gestures—or pair your phone via QR to use it as the lid tilt sensor.</p>
+    <div class="how-strip" id="how-strip">
+      <div class="how-pill"><strong>Left ↔ Right</strong>Note (Sa–Ga′)</div>
+      <div class="how-pill"><strong>Up ↕ Down</strong>Hand Volume</div>
+      <div class="how-pill"><strong>Fingers</strong>6 Instruments</div>
+    </div>
+    <div class="setup-actions">
+      <button id="setup-nophone" class="frame-btn live-cta" type="button" style="justify-content:center;padding:13px;font-size:11px">Start Playing (Camera + Sound)</button>
+      <div class="setup-row">
+        <button id="setup-nocam" class="frame-btn" type="button" style="justify-content:center">No Camera · Audio</button>
+        <button id="setup-toggle-phone" class="frame-btn" type="button" style="justify-content:center">Pair Phone (QR)</button>
+      </div>
+    </div>
+    <div class="setup-advanced" id="setup-advanced">
+      <div class="setup-field">
+        <label for="phyphox-input">Phone wala address (Phyphox URL)</label>
+        <input id="phyphox-input" type="url" placeholder="http://192.168.29.96:8080" autocomplete="url" spellcheck="false">
+      </div>
+      <div class="setup-note" id="setup-note">
+        Direct Phyphox works automatically when running local <code>app.py</code> at <code>http://localhost:8000</code>.
+      </div>
+      <button id="setup-connect" class="frame-btn" type="button" style="width:100%;justify-content:center;margin-top:10px">Connect Phyphox &amp; Start</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ultra-compact JUNKBRANDING-style micro-nav -->
+<header class="topbar">
+  <div class="brand">
+    <a class="brand-mark" href="#stage">
+      <span class="brand-dot" aria-hidden="true"></span>
+      LidWave
+    </a>
+    <div class="status-pills" aria-live="polite">
+      <span class="pill-status" id="pill-phone"><i></i>Phone</span>
+      <span class="pill-status" id="pill-hand"><i></i>Hand</span>
+      <span class="pill-status" id="pill-mode"><i></i>Live</span>
+    </div>
+  </div>
+
+  <nav class="micro-nav" aria-label="Primary">
+    <a href="#stage" class="active">Stage</a>
+    <a href="#instruments">Instruments</a>
+    <a href="#gestures">Gestures</a>
+    <a href="#calibrate">Guide</a>
+  </nav>
+
+  <div class="nav-actions">
+    <button id="url-btn" class="frame-btn" type="button" title="Pair phone via QR code (or use Phyphox)">Pair Phone</button>
+    <button id="live-btn" class="frame-btn live-cta" type="button" title="Start webcam hand tracking & audio">Play Live</button>
+    <button id="demo-toggle" class="frame-btn" type="button" title="Toggle interactive simulation">Demo</button>
+    <button id="mute-btn" class="frame-btn sound-on" type="button" aria-pressed="false">
+      <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="mute-label">Sound On</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- FULL-BLEED 3D ORBITAL STAGE -->
+  <section class="hero" id="stage" aria-label="Live Instrument Stage">
+    <div class="hero-meta">
+      <div class="meta-tag">Spatial Acoustic Engine · <strong>G3 Pentatonic (196 Hz)</strong></div>
+      <div class="meta-tag right" id="conn-message">Connecting to <strong>app.py</strong>…</div>
+    </div>
+
+    <div class="stage-grid">
+      <!-- Left Edge Telemetry HUD -->
+      <aside class="hud-panel left-hud" aria-label="Lid tilt telemetry">
+        <div class="hud-label">
+          <span>Lid Pitch Axis</span>
+          <span class="val" id="axis-zone">MID</span>
+        </div>
+
+        <div class="gauge-wrap">
+          <svg class="angle-svg" viewBox="0 0 220 124" aria-hidden="true">
+            <defs>
+              <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8c5319"/>
+                <stop offset="50%" stop-color="#f5b85b"/>
+                <stop offset="100%" stop-color="#ffe1a1"/>
+              </linearGradient>
+            </defs>
+            <!-- Outer track -->
+            <path d="M 24 108 A 86 86 0 0 1 196 108" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+            <!-- Active arc -->
+            <path id="angle-arc" d="M 24 108 A 86 86 0 0 1 196 108" fill="none" stroke="url(#arcGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="270" stroke-dashoffset="180"/>
+            <!-- Needle -->
+            <g id="angle-needle" transform="rotate(0 110 108)">
+              <line x1="110" y1="108" x2="110" y2="28" stroke="#ffe1a1" stroke-width="1.5"/>
+              <circle cx="110" cy="28" r="3.5" fill="#ffe1a1"/>
+            </g>
+            <circle cx="110" cy="108" r="4" fill="#f5b85b"/>
+            <text x="16" y="122" fill="rgba(244,241,234,0.45)" font-size="9" font-family="Space Mono">70°</text>
+            <text x="101" y="16" fill="rgba(244,241,234,0.45)" font-size="9" font-family="Space Mono">100°</text>
+            <text x="184" y="122" fill="rgba(244,241,234,0.45)" font-size="9" font-family="Space Mono">130°</text>
+          </svg>
+
+          <div class="angle-readout">
+            <span class="angle-big" id="angle-val">90°</span>
+            <span class="angle-sub">Note <strong id="active-swara" style="color:var(--gold-bright)">Sa</strong><br><span id="active-freq">196.0 Hz</span></span>
+          </div>
+        </div>
+
+        <div class="meter-row">
+          <div class="hud-label" style="margin-bottom:6px">
+            <span>Hand Gain</span>
+            <span class="val" id="level-val">0%</span>
+          </div>
+          <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="level-bar-wrap">
+            <div class="meter-fill" id="level-fill"></div>
+          </div>
+          <canvas id="wave-canvas" class="wave-canvas" width="220" height="36" aria-hidden="true"></canvas>
+        </div>
+
+        <div class="callout-stats">
+          <div class="callout-stat">
+            <span>Profile</span>
+            <strong id="stat-mode">Sustain</strong>
+          </div>
+          <div class="callout-stat">
+            <span>Harmonics</span>
+            <strong id="stat-harm">3 Voices</strong>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Open Center 3D Orbital Stage + Hero Typography -->
+      <div class="center-stage">
+        <div class="hero-kicker">
+          <span class="sep"></span>
+          <span id="inst-index">World 01 / 06</span>
+          <span class="sep"></span>
+        </div>
+        <h1 id="inst-title">Bansuri</h1>
+        <p class="hero-subtitle">Gesture: <strong id="inst-gesture">Index finger</strong> · <span id="inst-timbre">Warm harmonic flute</span></p>
+      </div>
+
+      <!-- Right Edge Framed Camera Portal -->
+      <aside class="hud-panel right-hud" aria-label="Hand tracking camera portal">
+        <div class="hud-label">
+          <span>Optical Sensor</span>
+          <span class="val" id="cam-tag">Standby</span>
+        </div>
+        <div class="cam-frame" id="cam-frame">
+          <img id="cam-img" alt="Live hand tracking camera feed">
+          <video id="cam-video" playsinline autoplay muted style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></video>
+          <canvas id="cam-canvas" width="320" height="240" aria-label="In-browser hand tracking view"></canvas>
+          <div class="cam-placeholder">
+            <div class="reticle-ring"></div>
+            <span id="cam-hint">Click Play Live for browser webcam &amp; audio</span>
+          </div>
+          <div class="cam-overlay-line" aria-hidden="true"></div>
+          <div class="cam-gesture-chip" id="cam-gesture-chip">No Hand</div>
+        </div>
+        <div class="cam-caption">
+          <button id="tilt-btn" class="tilt-mini-btn" type="button" title="Use phone tilt sensor for pitch">Tilt Sensor</button>
+          <span class="hand-state" id="hand-state">Show Hand</span>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Inline Demo Sim Bar (shown only when Demo active; zero overlap) -->
+    <div id="demo-bar" role="region" aria-label="Demo simulation controls">
+      <span class="demo-tag">Demo Sim</span>
+      <label>Tilt <input id="demo-angle" type="range" min="70" max="130" value="90"></label>
+      <label>Hand <input id="demo-level" type="range" min="0" max="100" value="65"></label>
+      <button id="demo-auto" class="frame-btn active" type="button" style="padding:5px 9px">Auto</button>
+    </div>
+
+    <!-- Bottom Precision Swara Dock -->
+    <div class="hero-dock">
+      <div class="inst-stepper">
+        <button class="icon-btn" id="prev-inst" type="button" aria-label="Previous instrument">←</button>
+        <span class="counter"><strong id="dock-count">01</strong> / 06</span>
+        <button class="icon-btn" id="next-inst" type="button" aria-label="Next instrument">→</button>
+      </div>
+
+      <div class="swara-rail" id="swara-rail" role="group" aria-label="Playable pentatonic scale notes"></div>
+
+      <div class="master-ctrl">
+        <label for="master-range">Master</label>
+        <input id="master-range" type="range" min="0" max="100" value="70" style="--pct:70%">
+        <span class="master-val" id="master-val">70%</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTRUMENTS WORLD DECK -->
+  <section class="section" id="instruments">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">01 — Sonic Worlds</div>
+        <h2>Six Instruments.<br>One Orbital Engine.</h2>
+      </div>
+      <p class="section-desc">Select any world to warp the 3D stage and trigger a 1.5 second live preview via your local audio engine, or hold its hand gesture for 6 frames.</p>
+    </div>
+    <div class="inst-grid" id="inst-grid"></div>
+  </section>
+
+  <!-- GESTURE MATRIX -->
+  <section class="section" id="gestures">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">02 — Hand Lexicon</div>
+        <h2>Gesture Switch Matrix</h2>
+      </div>
+      <p class="section-desc">Exact finger configurations detected by <code>app.py</code> (Index, Middle, Ring, Little). Hold steady briefly to morph the sound engine; close your fist for silence.</p>
+    </div>
+    <div class="gesture-grid" id="gesture-grid"></div>
+  </section>
+
+  <!-- CALIBRATION / GUIDE -->
+  <section class="section" id="calibrate">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">03 — Performance Guide</div>
+        <h2>Play the Space</h2>
+      </div>
+      <p class="section-desc">LidWave fuses your laptop hinge angle with webcam depth to create a tactile air-instrument.</p>
+    </div>
+    <div class="guide-grid">
+      <div class="guide-card">
+        <div class="guide-num">01 / PITCH</div>
+        <h3>Tilt the Lid (70°–130°)</h3>
+        <p>Your phone accelerometer streams <code>accY</code> and <code>accZ</code> to compute smoothed lid inclination. Each 7.5° band steps cleanly across the G3 pentatonic scale from <strong>Sa (196 Hz)</strong> to <strong>Ga′ (494 Hz)</strong>.</p>
+      </div>
+      <div class="guide-card">
+        <div class="guide-num">02 / DYNAMICS</div>
+        <h3>Raise Hand for Volume</h3>
+        <p>MediaPipe tracks the vertical height of your palm center. Lift higher to swell the golden orbital rings and audio gain; drop lower to whisper; close your hand into a fist to cut the note cleanly.</p>
+      </div>
+      <div class="guide-card">
+        <div class="guide-num">03 / SHORTCUTS</div>
+        <h3>Play &amp; Shortcuts</h3>
+        <p>Click <strong>Play Live</strong> for instant browser audio &amp; webcam hand tracking—or tap any Swara note directly.</p>
+        <div class="kbd-row">
+          <span class="kbd"><kbd>A–K</kbd> Play Sa–Ga′</span>
+          <span class="kbd"><kbd>1–6</kbd> Instrument</span>
+          <span class="kbd"><kbd>← / →</kbd> Cycle</span>
+          <span class="kbd"><kbd>M</kbd> Mute</span>
+          <span class="kbd"><kbd>D</kbd> Demo</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span><strong>LidWave</strong> · Cosmic Orbital UI</span>
+  <span>Built for <strong>app.py</strong> · Three.js WebGL Stage</span>
+</footer>
+
+<script type="module">
+/* ------------------------------------------------------------
+   DATA MODEL — Matches C:\Users\saroj\OneDrive\Desktop\LidWave\app.py
+------------------------------------------------------------ */
+const NOTES = [
+  { name: "Sa",  step: 0 },
+  { name: "Re",  step: 2 },
+  { name: "Ga",  step: 4 },
+  { name: "Pa",  step: 7 },
+  { name: "Dha", step: 9 },
+  { name: "Sa′", step: 12 },
+  { name: "Re′", step: 14 },
+  { name: "Ga′", step: 16 },
+].map(n => ({ ...n, freq: 196.0 * Math.pow(2, n.step / 12) }));
+
+const INSTRUMENTS = [
+  {
+    name: "Bansuri",
+    gesture: "Index finger",
+    fingers: [1, 0, 0, 0],
+    timbre: "Warm breathy flute",
+    profile: "Sustain",
+    harmonics: [1, 0.25, 0.08],
+    decay: 0, repeat: 0,
+    hue: 0xf5b85b,
+    accent: "#f5b85b",
+    svg: '<path d="M22 60L218 22M25 70L221 32M22 60l3 10M218 22l3 10"/><circle cx="72" cy="54" r="2.2"/><circle cx="96" cy="49" r="2.2"/><circle cx="120" cy="44" r="2.2"/><circle cx="144" cy="39" r="2.2"/><circle cx="168" cy="34" r="2.2"/><circle cx="192" cy="29" r="2.2"/>'
+  },
+  {
+    name: "Sitar",
+    gesture: "Two fingers",
+    fingers: [1, 1, 0, 0],
+    timbre: "Resonant plucked drone",
+    profile: "Pluck · 0.6s",
+    harmonics: [1, 0.7, 0.6, 0.5, 0.4, 0.3, 0.25],
+    decay: 4, repeat: 0.6,
+    hue: 0xffc96b,
+    accent: "#ffc96b",
+    svg: '<ellipse cx="64" cy="56" rx="34" ry="22"/><path d="M90 44L214 14l7 10L98 54M52 56L218 19"/><line x1="196" y1="16" x2="192" y2="8"/><line x1="205" y1="14" x2="201" y2="6"/><circle cx="64" cy="56" r="6"/>'
+  },
+  {
+    name: "Harmonium",
+    gesture: "Three fingers",
+    fingers: [1, 1, 1, 0],
+    timbre: "Rich reed bellows",
+    profile: "Sustain",
+    harmonics: [1, 0.8, 0.6, 0.4, 0.35, 0.25],
+    decay: 0, repeat: 0,
+    hue: 0xe6a85c,
+    accent: "#e6a85c",
+    svg: '<rect x="34" y="24" width="172" height="50" rx="2"/><path d="M34 24l16-14h140l16 14M44 46h152M44 62h152"/><path d="M64 46v28M84 46v28M104 46v28M124 46v28M144 46v28M164 46v28M184 46v28"/><path d="M74 46v14M114 46v14M154 46v14" stroke-width="4"/>'
+  },
+  {
+    name: "Piano",
+    gesture: "Four fingers",
+    fingers: [1, 1, 1, 1],
+    timbre: "Crisp acoustic hammers",
+    profile: "Decay · 0.8s",
+    harmonics: [1, 0.5, 0.25, 0.12, 0.06],
+    decay: 3, repeat: 0.8,
+    hue: 0xffe0a3,
+    accent: "#ffe0a3",
+    svg: '<rect x="28" y="18" width="184" height="56" rx="2"/><path d="M58 18v56M88 18v56M118 18v56M148 18v56M178 18v56"/><path d="M58 18v32M88 18v32M148 18v32M178 18v32" stroke-width="9"/>'
+  },
+  {
+    name: "Guitar",
+    gesture: "Index + Little",
+    fingers: [1, 0, 0, 1],
+    timbre: "Bright plucked strings",
+    profile: "Pluck · 0.5s",
+    harmonics: [1, 0.6, 0.35, 0.2, 0.1],
+    decay: 5, repeat: 0.5,
+    hue: 0xf09f4e,
+    accent: "#f09f4e",
+    svg: '<path d="M84 36c-18-20-52-8-52 18s34 36 52 16c8-8 16-4 24-9 18-11 10-34-10-28-6 2-10 4-14 3z"/><circle cx="70" cy="52" r="10"/><path d="M98 46L208 20l6 8-112 28"/><circle cx="212" cy="18" r="3"/>'
+  },
+  {
+    name: "Santoor",
+    gesture: "Little finger only",
+    fingers: [0, 0, 0, 1],
+    timbre: "Shimmering hammered zither",
+    profile: "Spark · 0.2s",
+    harmonics: [1, 0.2, 0.6, 0.1, 0.3],
+    decay: 8, repeat: 0.2,
+    hue: 0xffd785,
+    accent: "#ffd785",
+    svg: '<polygon points="28,70 212,70 178,24 62,24"/><path d="M40 60h160M49 50h142M57 40h126M64 31h112"/><path d="M84 12l22 36M156 12l-22 36"/>'
+  }
+];
+
+/* ------------------------------------------------------------
+   DOM REFERENCES & STATE
+------------------------------------------------------------ */
+const $ = id => document.getElementById(id);
+
+const state = {
+  angle: 90.0,
+  note: 0,
+  inst: 0,
+  mute: false,
+  linked: false,
+  hand: false,
+  master: 70,
+  level: 0
+};
+
+const urlParams = new URLSearchParams(location.search);
+const phoneRoomParam = (urlParams.get("phone") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+const isPhoneController = phoneRoomParam.length >= 3;
+const isMobileDevice = !isPhoneController && (
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  (window.matchMedia("(pointer: coarse)").matches && window.innerWidth <= 900)
+);
+const isStaticHost = /\.surge\.sh$/i.test(location.hostname) || location.protocol === "file:";
+const SAVED_URL_KEY = "lidwave_phyphox_url";
+let phyphoxUrl = "";
+try { phyphoxUrl = localStorage.getItem(SAVED_URL_KEY) || ""; } catch {}
+if (phyphoxUrl) $("phyphox-input").value = phyphoxUrl;
+
+let serverOnline = false;
+let demoMode = false;
+let demoAuto = true;
+let demoT = 0;
+let browserLive = false;
+let browserCamOn = false;
+let browserLoading = false;
+let browserPhoneTimer = 0;
+let phonePaired = false;
+let pcPeer = null;
+let pcRoomCode = "";
+let lastGestureStr = "";
+let tiltActive = false;
+let tiltOffset = 0;
+let lastInst = -1;
+let warpEnergy = 0;
+let mouseX = 0, mouseY = 0;
+let lastScrollY = window.scrollY;
+let isTabVisible = !document.hidden;
+const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ------------------------------------------------------------
+   BUILD STATIC UI DECKS
+------------------------------------------------------------ */
+$("swara-rail").innerHTML = NOTES.map((n, i) => `
+  <button class="swara-node" type="button" data-n="${i}" aria-label="Play ${n.name} (${Math.round(n.freq)} Hz)">
+    <span class="s-name">${n.name}</span>
+    <span class="s-hz">${Math.round(n.freq)}Hz</span>
+  </button>
+`).join("");
+
+$("inst-grid").innerHTML = INSTRUMENTS.map((inst, i) => `
+  <button class="inst-card" type="button" data-i="${i}">
+    <div class="card-top">
+      <span>0${i + 1} / 06</span>
+      <span class="badge-active" style="display:none">Active</span>
+    </div>
+    <svg class="card-svg" viewBox="0 0 240 88" aria-hidden="true">${inst.svg}</svg>
+    <div>
+      <h3 class="card-name">${inst.name}</h3>
+      <p class="card-gesture">${inst.gesture}</p>
+    </div>
+    <div class="harmonics" aria-hidden="true">
+      ${inst.harmonics.map(h => `<span style="height:${Math.max(18, Math.round(h * 100))}%"></span>`).join("")}
+    </div>
+    <div class="card-foot">
+      <span>${inst.profile}</span>
+      <span>Preview 1.5s →</span>
+    </div>
+  </button>
+`).join("");
+
+$("gesture-grid").innerHTML = INSTRUMENTS.map((inst, i) => `
+  <div class="gesture-card" data-g="${i}">
+    <div class="finger-viz" aria-label="${inst.gesture}">
+      ${inst.fingers.map((up, f) => `<span class="finger f${f + 1} ${up ? "up" : "down"}"></span>`).join("")}
+    </div>
+    <h3>${inst.name}</h3>
+    <p>${inst.gesture}</p>
+  </div>
+`).join("");
+
+/* ------------------------------------------------------------
+   PURE IN-BROWSER AUDIO SYNTH (Web Audio API parity w/ app.py)
+------------------------------------------------------------ */
+let audioCtx = null;
+let masterGain = null;
+let noteGain = null;
+let analyser = null;
+let waveData = null;
+let synthOsc = null;
+let synthWaves = [];
+let synthTimer = null;
+let previewUntil = 0;
+let manualPlayUntil = 0;
+let lastSynthKey = "";
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    noteGain = audioCtx.createGain();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    waveData = new Uint8Array(analyser.frequencyBinCount);
+    noteGain.gain.value = 0;
+    masterGain.gain.value = 0.34 * (state.master / 100);
+    noteGain.connect(masterGain);
+    masterGain.connect(analyser);
+    analyser.connect(audioCtx.destination);
+
+    // Build normalized PeriodicWave for each instrument matching app.py harmonics
+    synthWaves = INSTRUMENTS.map(inst => {
+      const h = inst.harmonics;
+      const sum = h.reduce((a, b) => a + b, 0) || 1;
+      const real = new Float32Array(h.length + 1);
+      const imag = new Float32Array(h.length + 1);
+      for (let i = 0; i < h.length; i++) imag[i + 1] = h[i] / sum;
+      return audioCtx.createPeriodicWave(real, imag, { disableNormalization: true });
+    });
+
+    synthOsc = audioCtx.createOscillator();
+    synthOsc.setPeriodicWave(synthWaves[state.inst]);
+    synthOsc.frequency.value = NOTES[state.note].freq;
+    synthOsc.connect(noteGain);
+    synthOsc.start();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  return true;
+}
+
+function triggerPluckEnvelope(inst, amp) {
+  if (!audioCtx || !noteGain) return;
+  const now = audioCtx.currentTime;
+  noteGain.gain.cancelScheduledValues(now);
+  noteGain.gain.setValueAtTime(Math.max(0.0001, noteGain.gain.value), now);
+  noteGain.gain.linearRampToValueAtTime(amp, now + 0.008);
+  if (inst.decay > 0) {
+    const endAmp = Math.max(0.0001, amp * Math.exp(-inst.decay * inst.repeat));
+    noteGain.gain.exponentialRampToValueAtTime(endAmp, now + inst.repeat);
+  }
+}
+
+function syncAudioEngine() {
+  if (!audioCtx || !synthOsc || !masterGain || !noteGain) return;
+  const inst = INSTRUMENTS[state.inst] || INSTRUMENTS[0];
+  const note = NOTES[state.note] || NOTES[0];
+  const now = performance.now();
+  const isPreview = now < previewUntil;
+  const isManual = now < manualPlayUntil;
+  const targetMaster = state.mute ? 0 : 0.3 * (state.master / 100);
+  masterGain.gain.setTargetAtTime(targetMaster, audioCtx.currentTime, 0.025);
+
+  const key = `${state.inst}:${state.note}`;
+  if (key !== lastSynthKey) {
+    lastSynthKey = key;
+    synthOsc.setPeriodicWave(synthWaves[state.inst]);
+    synthOsc.frequency.setTargetAtTime(note.freq, audioCtx.currentTime, 0.015);
+    const activeVol = isPreview ? 0.85 : isManual ? 0.78 : (browserLive && state.hand ? state.level / 100 : 0);
+    if (!state.mute && activeVol > 0.01) triggerPluckEnvelope(inst, activeVol);
+  }
+
+  const shouldSound = !state.mute && (isPreview || isManual || (browserLive && state.hand && state.level > 2));
+  if (!shouldSound) {
+    noteGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
+  } else if (inst.decay === 0) {
+    const amp = isPreview ? 0.82 : isManual ? 0.75 : state.level / 100;
+    noteGain.gain.setTargetAtTime(amp, audioCtx.currentTime, 0.03);
+  }
+}
+
+let repeatAccumulator = 0;
+let lastAudioTick = performance.now();
+function startAudioLoop() {
+  if (synthTimer) return;
+  lastAudioTick = performance.now();
+  synthTimer = setInterval(() => {
+    const now = performance.now();
+    const dt = (now - lastAudioTick) / 1000;
+    lastAudioTick = now;
+    syncAudioEngine();
+    const inst = INSTRUMENTS[state.inst] || INSTRUMENTS[0];
+    const isPreview = now < previewUntil;
+    const isManual = now < manualPlayUntil;
+    const activeVol = state.mute ? 0 : (isPreview ? 0.85 : isManual ? 0.78 : (browserLive && state.hand ? state.level / 100 : 0));
+    if (inst.decay > 0 && activeVol > 0.02) {
+      repeatAccumulator += dt;
+      if (repeatAccumulator >= inst.repeat) {
+        repeatAccumulator = 0;
+        triggerPluckEnvelope(inst, activeVol);
+      }
+    } else {
+      repeatAccumulator = 0;
+    }
+  }, 30);
+}
+
+function previewBrowserInst(idx) {
+  if (!ensureAudio()) return;
+  startAudioLoop();
+  state.inst = Math.max(0, Math.min(INSTRUMENTS.length - 1, Number(idx)));
+  previewUntil = performance.now() + 1450;
+  repeatAccumulator = 0;
+  lastSynthKey = "";
+  syncAudioEngine();
+}
+
+function playNoteIndex(idx, durMs = 950) {
+  if (!ensureAudio()) return;
+  startAudioLoop();
+  const n = Math.max(0, Math.min(7, Number(idx)));
+  state.note = n;
+  state.angle = Math.round(70 + ((n + 0.5) / 8) * 60);
+  if (!browserCamOn) {
+    state.level = Math.max(state.level, 72);
+    state.hand = true;
+  }
+  manualPlayUntil = performance.now() + durMs;
+  repeatAccumulator = 0;
+  lastSynthKey = "";
+  syncAudioEngine();
+  renderUI();
+}
+
+/* ------------------------------------------------------------
+   PURE IN-BROWSER MEDIAPIPE HAND TRACKING
+------------------------------------------------------------ */
+let mpLandmarker = null;
+let camStream = null;
+let camRaf = 0;
+let gSeen = null, gCount = 0, gApplied = null;
+const HAND_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],[0,17]
+];
+const GESTURE_MAP = {
+  "1,0,0,0": 0, "1,1,0,0": 1, "1,1,1,0": 2,
+  "1,1,1,1": 3, "1,0,0,1": 4, "0,0,0,1": 5
+};
+
+async function startBrowserLive(useCamera = true) {
+  if (browserLive || browserLoading) {
+    stopBrowserLive();
+    return;
+  }
+  browserLoading = true;
+  demoMode = false;
+  ensureAudio();
+  startAudioLoop();
+  $("live-btn").textContent = useCamera ? "Loading…" : "Starting…";
+  $("cam-hint").textContent = useCamera ? "Starting camera & hand_landmarker.task…" : "Audio live! Tap Sa–Ga′ or press A–K";
+  renderUI();
+
+  // Request webcam only if requested
+  const video = $("cam-video");
+  const canvas = $("cam-canvas");
+  const ctx = canvas.getContext("2d");
+
+  if (useCamera) {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("No camera API");
+      }
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+      video.srcObject = camStream;
+      await video.play();
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      browserCamOn = true;
+      $("cam-frame").classList.add("has-canvas");
+      $("cam-frame").classList.remove("has-feed");
+    } catch {
+      browserCamOn = false;
+      $("cam-hint").textContent = "Audio live! Tap Sa–Ga′ or keys A–K to play";
+    }
+  } else {
+    browserCamOn = false;
+  }
+
+  // Lazily load MediaPipe HandLandmarker — prefers your bundled ./hand_landmarker.task
+  if (browserCamOn && !mpLandmarker) {
+    try {
+      $("cam-gesture-chip").textContent = "Loading model…";
+      $("cam-hint").textContent = "Loading hand_landmarker.task…";
+      const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs");
+      const fileset = await vision.FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm"
+      );
+      const localModel = new URL("./hand_landmarker.task", location.href).href;
+      const cdnModel = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+      const makeLandmarker = (modelPath, delegate) => vision.HandLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: modelPath, delegate },
+        runningMode: "VIDEO",
+        numHands: 1,
+        minHandDetectionConfidence: 0.45,
+        minHandPresenceConfidence: 0.45,
+        minTrackingConfidence: 0.45
+      });
+      try {
+        mpLandmarker = await makeLandmarker(localModel, "GPU");
+      } catch {
+        try {
+          mpLandmarker = await makeLandmarker(localModel, "CPU");
+        } catch {
+          try {
+            mpLandmarker = await makeLandmarker(cdnModel, "GPU");
+          } catch {
+            mpLandmarker = await makeLandmarker(cdnModel, "CPU");
+          }
+        }
+      }
+      $("cam-gesture-chip").textContent = "Show Hand";
+    } catch (err) {
+      $("cam-gesture-chip").textContent = "Vision err";
+      $("cam-hint").textContent = "Vision load failed — audio live via Sa–Ga′ & A–K";
+      console.error("MediaPipe load error:", err);
+    }
+  }
+
+  browserLoading = false;
+  browserLive = true;
+  previewBrowserInst(state.inst);
+  renderUI();
+
+  if (browserCamOn) {
+    let lastVideoTime = -1;
+    let lastTs = 0;
+    let cachedLandmarks = null;
+    let smoothX = 0.5;
+    let smoothY = 0.5;
+
+    const detectLoop = () => {
+      if (!browserLive || !browserCamOn) return;
+      if (video.videoWidth > 0 && (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight)) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+      const w = canvas.width || 640, h = canvas.height || 480;
+
+      // Clean mirrored video frame (no ctx.filter so Safari/iOS never draws blank!)
+      ctx.save();
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, w, h);
+      ctx.restore();
+
+      // Subtle warm obsidian tint for JUNKBRANDING cohesive look
+      ctx.fillStyle = "rgba(8, 9, 24, 0.22)";
+      ctx.fillRect(0, 0, w, h);
+
+      // Run MediaPipe detection whenever a fresh video frame arrives
+      if (mpLandmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        const ts = Math.max(lastTs + 1, Math.round(performance.now()));
+        lastTs = ts;
+        try {
+          const result = mpLandmarker.detectForVideo(video, ts);
+          const hands = result && result.handLandmarks;
+          let shape = null;
+          if (hands && hands.length > 0) {
+            const p = hands[0];
+            cachedLandmarks = p;
+            const dist = i => ((p[i].x - p[0].x) * w) ** 2 + ((p[i].y - p[0].y) * h) ** 2;
+            shape = [8, 12, 16, 20].map(i => (dist(i) > dist(i - 2) ? 1 : 0)).join(",");
+            smoothY = 0.6 * smoothY + 0.4 * Math.max(0.1, Math.min(1, 1 - p[9].y));
+            smoothX = 0.6 * smoothX + 0.4 * Math.max(0, Math.min(0.999, 1 - p[9].x));
+          } else {
+            cachedLandmarks = null;
+          }
+
+          // Snappy 4-frame gesture debounce for responsive instrument switching
+          if (shape === gSeen) gCount++;
+          else gCount = 0;
+          gSeen = shape;
+          if (gCount >= 4 && shape !== gApplied) {
+            gApplied = shape;
+            if (shape && shape in GESTURE_MAP) {
+              state.inst = GESTURE_MAP[shape];
+              previewUntil = performance.now() + 450;
+              lastSynthKey = "";
+            }
+          }
+          lastGestureStr = shape || "";
+          state.hand = shape !== null;
+          const anyUp = shape && shape.includes("1");
+
+          // Air-Pitch: Hand left-right selects note Sa..Ga′ when no phone lid / tilt / Phyphox overrides it
+          if (cachedLandmarks && !phonePaired && !tiltActive && !serverOnline && !browserPhoneTimer && performance.now() >= manualPlayUntil) {
+            state.angle = 0.65 * state.angle + 0.35 * (70 + smoothX * 60);
+            state.note = Math.max(0, Math.min(7, Math.floor(smoothX * 8)));
+          }
+          if (performance.now() >= manualPlayUntil) {
+            state.level = anyUp ? Math.round(smoothY * 100) : 0;
+          }
+          renderUI();
+        } catch (err) {
+          $("cam-gesture-chip").textContent = "Detect err";
+          console.error("Hand detect error:", err);
+        }
+      }
+
+      // Draw pitch zones & golden skeleton on EVERY frame (zero flicker!)
+      const zoneW = w / 8;
+      ctx.font = "bold 11px Space Mono, monospace";
+      ctx.textAlign = "center";
+      for (let i = 0; i < 8; i++) {
+        if (i === state.note) {
+          ctx.fillStyle = "rgba(245, 184, 91, 0.16)";
+          ctx.fillRect(i * zoneW, 0, zoneW, h);
+        }
+        ctx.strokeStyle = "rgba(245, 184, 91, 0.16)";
+        ctx.lineWidth = 1;
+        if (i > 0) {
+          ctx.beginPath();
+          ctx.moveTo(i * zoneW, 0);
+          ctx.lineTo(i * zoneW, h);
+          ctx.stroke();
+        }
+        ctx.fillStyle = i === state.note ? "#ffe1a1" : "rgba(244, 241, 234, 0.5)";
+        ctx.fillText(NOTES[i].name, i * zoneW + zoneW / 2, 18);
+      }
+
+      if (cachedLandmarks) {
+        const p = cachedLandmarks;
+        const mx = x => (1 - x) * w;
+        const my = y => y * h;
+        ctx.strokeStyle = "rgba(245, 184, 91, 0.94)";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (const [a, b] of HAND_CONNECTIONS) {
+          ctx.moveTo(mx(p[a].x), my(p[a].y));
+          ctx.lineTo(mx(p[b].x), my(p[b].y));
+        }
+        ctx.stroke();
+        ctx.fillStyle = "#ffe1a1";
+        for (const q of p) {
+          ctx.beginPath();
+          ctx.arc(mx(q.x), my(q.y), 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      camRaf = requestAnimationFrame(detectLoop);
+    };
+    camRaf = requestAnimationFrame(detectLoop);
+  }
+}
+
+function stopBrowserLive() {
+  browserLive = false;
+  browserLoading = false;
+  browserCamOn = false;
+  if (camRaf) cancelAnimationFrame(camRaf);
+  if (browserPhoneTimer) {
+    clearInterval(browserPhoneTimer);
+    browserPhoneTimer = 0;
+  }
+  lastGestureStr = "";
+  if (camStream) {
+    camStream.getTracks().forEach(t => t.stop());
+    camStream = null;
+  }
+  const canvas = $("cam-canvas");
+  canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  $("cam-frame").classList.remove("has-canvas");
+  $("cam-hint").textContent = "Click Play Live for browser webcam & audio";
+  previewUntil = 0;
+  manualPlayUntil = 0;
+  state.hand = false;
+  state.level = 0;
+  if (noteGain && audioCtx) {
+    noteGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
+  }
+  renderUI();
+}
+
+// Mobile Tilt Sensor (uses DeviceMotion gravity atan2 matching app.py, fallback to DeviceOrientation beta)
+let motionSeen = false;
+function handleTiltAngle(rawAngle) {
+  const adjusted = Math.max(70, Math.min(130, rawAngle - tiltOffset));
+  state.angle = 0.7 * state.angle + 0.3 * adjusted;
+  state.note = Math.max(0, Math.min(7, Math.floor((state.angle - 70) / 60 * 8)));
+  state.linked = true;
+  renderUI();
+}
+function onMotionEvent(e) {
+  if (!tiltActive) return;
+  const g = e.accelerationIncludingGravity;
+  // Require real non-zero gravity vector so bogus zero events never lock out orientation fallback
+  if (g && g.y !== null && g.z !== null && (Math.abs(g.y) + Math.abs(g.z)) > 0.25) {
+    motionSeen = true;
+    handleTiltAngle(90 + Math.atan2(g.z, g.y) * 180 / Math.PI);
+  }
+}
+function onOrientation(e) {
+  if (!tiltActive || motionSeen || e.beta === null) return;
+  handleTiltAngle(90 + (e.beta - 45));
+}
+
+async function requestMotionPermissions() {
+  // Call both permission requests synchronously inside the user gesture (required on iOS Safari)
+  const checks = [];
+  if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+    try { checks.push(DeviceMotionEvent.requestPermission()); } catch {}
+  }
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+    try { checks.push(DeviceOrientationEvent.requestPermission()); } catch {}
+  }
+  if (checks.length === 0) return true;
+  const results = await Promise.allSettled(checks);
+  return results.some(r => r.status === "fulfilled" && r.value === "granted");
+}
+
+async function toggleTiltSensor() {
+  if (tiltActive) {
+    tiltActive = false;
+    motionSeen = false;
+    window.removeEventListener("devicemotion", onMotionEvent);
+    window.removeEventListener("deviceorientation", onOrientation);
+    $("tilt-btn").classList.remove("active");
+    if (!serverOnline && !demoMode && !phonePaired) state.linked = false;
+    renderUI();
+    return;
+  }
+  const ok = await requestMotionPermissions();
+  if (!ok) return;
+  tiltActive = true;
+  window.addEventListener("devicemotion", onMotionEvent);
+  window.addEventListener("deviceorientation", onOrientation);
+  $("tilt-btn").classList.add("active");
+  state.linked = true;
+  renderUI();
+}
+
+/* ------------------------------------------------------------
+   WEBRTC PC <-> PHONE QR PAIRING (PeerJS + QRious, Zero Backend!)
+   Includes multi-STUN ICE, promise-cached script loader, true
+   conn.on("open") gating, throttled streaming, and auto-retry.
+------------------------------------------------------------ */
+const PEER_CONFIG = {
+  debug: 1,
+  config: {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" },
+      { urls: "stun:stun2.l.google.com:19302" },
+      { urls: "stun:global.stun.twilio.com:3478" }
+    ]
+  }
+};
+
+const scriptPromises = new Map();
+function loadScriptOnce(src) {
+  if (scriptPromises.has(src)) return scriptPromises.get(src);
+  const p = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => {
+      scriptPromises.delete(src);
+      reject(new Error("Failed to load " + src));
+    };
+    document.head.appendChild(s);
+  });
+  scriptPromises.set(src, p);
+  return p;
+}
+
+function makeRoomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+let pcActiveConn = null;
+let pcPackets = 0;
+
+function renderPairQR(link) {
+  const canvas = $("pair-qr");
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!window.QRious) return;
+  const tmp = document.createElement("canvas");
+  new window.QRious({
+    element: tmp,
+    value: link,
+    size: 132,
+    level: "M",
+    foreground: "#050610",
+    background: "#ffffff"
+  });
+  ctx.drawImage(tmp, 12, 12); // clean quiet zone for reliable phone scanning
+}
+
+async function initPcPeer() {
+  if (pcPeer) {
+    try { pcPeer.destroy(); } catch {}
+    pcPeer = null;
+  }
+  pcActiveConn = null;
+  pcPackets = 0;
+  phonePaired = false;
+
+  const peerId = `lidwave-pc-${pcRoomCode}`;
+  $("pair-status").className = "pair-status";
+  $("pair-status").innerHTML = "<i></i>Opening room…";
+
+  try {
+    await loadScriptOnce("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js");
+    const peer = new window.Peer(peerId, PEER_CONFIG);
+    pcPeer = peer;
+
+    peer.on("open", () => {
+      if (pcPeer !== peer) return;
+      if (!phonePaired) $("pair-status").innerHTML = "<i></i>Waiting for phone scan…";
+    });
+
+    peer.on("disconnected", () => {
+      if (pcPeer !== peer) return;
+      $("pair-status").className = "pair-status";
+      $("pair-status").innerHTML = "<i></i>Reconnecting room…";
+      try { peer.reconnect(); } catch {}
+    });
+
+    peer.on("connection", conn => {
+      if (pcPeer !== peer) return;
+      $("pair-status").className = "pair-status";
+      $("pair-status").innerHTML = "<i></i>Phone found · Handshaking…";
+
+      if (pcActiveConn && pcActiveConn !== conn) {
+        try { pcActiveConn.close(); } catch {}
+      }
+      pcActiveConn = conn;
+      pcPackets = 0;
+
+      const onOpen = () => {
+        if (pcActiveConn !== conn) return;
+        phonePaired = true;
+        state.linked = true;
+        try { conn.send({ type: "ack", ok: true }); } catch {}
+        $("pair-status").className = "pair-status ok";
+        $("pair-status").innerHTML = "<i></i>Phone linked · Ready for tilt!";
+        renderUI();
+      };
+      if (conn.open) onOpen();
+      conn.on("open", onOpen);
+
+      conn.on("data", msg => {
+        if (pcActiveConn !== conn || !msg) return;
+        if (msg.type === "hello") {
+          onOpen();
+          return;
+        }
+        if (typeof msg.angle === "number" && Number.isFinite(msg.angle)) {
+          pcPackets++;
+          phonePaired = true;
+          state.linked = true;
+          state.angle = Math.max(70, Math.min(130, msg.angle));
+          state.note = Math.max(0, Math.min(7, Math.floor((state.angle - 70) / 60 * 8)));
+          $("pair-status").className = "pair-status ok";
+          $("pair-status").innerHTML = `<i></i>Linked · ${Math.round(state.angle)}° (${pcPackets} pkts)`;
+          renderUI();
+        }
+      });
+
+      conn.on("close", () => {
+        if (pcActiveConn !== conn) return;
+        pcActiveConn = null;
+        phonePaired = false;
+        if (!serverOnline && !tiltActive) state.linked = false;
+        $("pair-status").className = "pair-status";
+        $("pair-status").innerHTML = "<i></i>Phone disconnected — scan again";
+        renderUI();
+      });
+
+      conn.on("error", err => {
+        console.error("PC DataConn error:", err);
+        if (pcActiveConn === conn) {
+          $("pair-status").className = "pair-status";
+          $("pair-status").innerHTML = "<i></i>Connection issue — retry on phone";
+        }
+      });
+    });
+
+    peer.on("error", err => {
+      if (pcPeer !== peer) return;
+      console.error("PC Peer error:", err);
+      if (err && err.type === "unavailable-id") {
+        // Stale room code collision — auto-rotate cleanly
+        pcRoomCode = makeRoomCode();
+        const link = `${location.origin}${location.pathname}?phone=${pcRoomCode}`;
+        $("pair-code").textContent = pcRoomCode;
+        $("pair-url").textContent = link;
+        renderPairQR(link);
+        setTimeout(initPcPeer, 250);
+        return;
+      }
+      $("pair-status").className = "pair-status";
+      $("pair-status").innerHTML = `<i></i>Link issue (${err.type || "retry"})`;
+    });
+  } catch (err) {
+    console.error("PeerJS init error:", err);
+    $("pair-status").innerHTML = "<i></i>WebRTC unavailable — try local app.py";
+  }
+}
+
+async function openPhonePairingModal(forceNewCode = false) {
+  $("pair-modal").classList.remove("hidden");
+  $("setup-modal").classList.add("hidden");
+  if (!pcRoomCode || forceNewCode) pcRoomCode = makeRoomCode();
+  const base = location.origin + location.pathname;
+  const link = `${base}?phone=${pcRoomCode}`;
+  $("pair-code").textContent = pcRoomCode;
+  $("pair-url").textContent = link;
+
+  try {
+    await loadScriptOnce("https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js");
+    renderPairQR(link);
+  } catch {
+    $("pair-status").textContent = "QR load failed — share link manually";
+  }
+
+  if (!pcPeer || forceNewCode) {
+    await initPcPeer();
+  }
+}
+
+// Dedicated Phone Lid Controller Mode (?phone=XXXX)
+async function initPhoneControllerMode() {
+  $("preloader").classList.add("done");
+  $("setup-modal").classList.add("hidden");
+  $("phone-view").classList.add("active");
+  $("phone-room").textContent = phoneRoomParam;
+
+  let rawLast = 90;
+  let phoneAngle = 90;
+  let zeroOffset = 0;
+  let phonePeer = null;
+  let conn = null;
+  let gotMotion = false;
+  let streamTimer = 0;
+  let openWatchdog = 0;
+  let retryTimer = 0;
+  let retries = 0;
+  let packetsSent = 0;
+  let listenersBound = false;
+  const MAX_RETRIES = 5;
+
+  const setStatus = (text, ok = false) => {
+    $("phone-conn-status").className = "pair-status" + (ok ? " ok" : "");
+    $("phone-conn-status").innerHTML = `<i></i>${text}`;
+  };
+
+  const renderPhoneReadout = () => {
+    const noteIdx = Math.max(0, Math.min(7, Math.floor((phoneAngle - 70) / 60 * 8)));
+    const note = NOTES[noteIdx] || NOTES[0];
+    $("phone-angle").textContent = `${Math.round(phoneAngle)}°`;
+    $("phone-note").textContent = `${note.name} · ${Math.round(note.freq)} Hz`;
+    $("phone-bar").style.width = `${Math.max(0, Math.min(100, Math.round(((phoneAngle - 70) / 60) * 100)))}%`;
+  };
+
+  const onRawAngle = a => {
+    if (!Number.isFinite(a)) return;
+    rawLast = a;
+    const adj = Math.max(70, Math.min(130, a - zeroOffset));
+    phoneAngle = 0.7 * phoneAngle + 0.3 * adj;
+    renderPhoneReadout();
+  };
+
+  const startStreamingLoop = () => {
+    if (streamTimer) clearInterval(streamTimer);
+    // Throttled 50ms stream (20 Hz) — prevents flooding WebRTC on mobile
+    streamTimer = setInterval(() => {
+      if (!conn || !conn.open) return;
+      const noteIdx = Math.max(0, Math.min(7, Math.floor((phoneAngle - 70) / 60 * 8)));
+      try {
+        conn.send({ type: "tilt", angle: Number(phoneAngle.toFixed(1)), note: noteIdx });
+        packetsSent++;
+        if (packetsSent === 1 || packetsSent % 10 === 0) {
+          setStatus(`Connected to PC · ${packetsSent} pkts`, true);
+        }
+      } catch {}
+    }, 50);
+  };
+
+  const cleanupPeer = () => {
+    if (streamTimer) { clearInterval(streamTimer); streamTimer = 0; }
+    if (openWatchdog) { clearTimeout(openWatchdog); openWatchdog = 0; }
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0; }
+    if (conn) { try { conn.close(); } catch {} conn = null; }
+    if (phonePeer) { try { phonePeer.destroy(); } catch {} phonePeer = null; }
+  };
+
+  const connectToPc = async () => {
+    cleanupPeer();
+    packetsSent = 0;
+    setStatus(retries > 0 ? `Retrying (${retries}/${MAX_RETRIES})…` : "Connecting to room…");
+
+    try {
+      await loadScriptOnce("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js");
+      const peer = new window.Peer(PEER_CONFIG);
+      phonePeer = peer;
+
+      const scheduleRetry = reason => {
+        if (phonePeer !== peer) return;
+        if (retries < MAX_RETRIES) {
+          retries++;
+          setStatus(`${reason} — retrying (${retries}/${MAX_RETRIES})…`);
+          retryTimer = setTimeout(connectToPc, 2200);
+        } else {
+          setStatus(`${reason} · Check PC QR & tap Retry`);
+          $("phone-start-btn").disabled = false;
+          $("phone-start-btn").textContent = "Retry Connect";
+        }
+      };
+
+      peer.on("open", () => {
+        if (phonePeer !== peer) return;
+        setStatus(`Linking to room ${phoneRoomParam}…`);
+        const c = peer.connect(`lidwave-pc-${phoneRoomParam}`, {
+          reliable: true,
+          serialization: "json"
+        });
+        conn = c;
+
+        // Timeout watchdog if mobile carrier/NAT stalls ICE handshake
+        openWatchdog = setTimeout(() => {
+          if (conn === c && !c.open) {
+            scheduleRetry("Handshake timed out");
+          }
+        }, 7000);
+
+        c.on("open", () => {
+          if (conn !== c) return;
+          if (openWatchdog) { clearTimeout(openWatchdog); openWatchdog = 0; }
+          retries = 0;
+          setStatus("Connected to PC · Streaming!", true);
+          $("phone-start-btn").textContent = "Streaming Live Tilt";
+          $("phone-start-btn").disabled = false;
+          try { c.send({ type: "hello" }); } catch {}
+          startStreamingLoop();
+        });
+
+        c.on("data", msg => {
+          if (msg && msg.type === "ack") {
+            setStatus("Connected to PC · Two-way OK", true);
+          }
+        });
+
+        c.on("close", () => {
+          if (conn !== c) return;
+          if (streamTimer) { clearInterval(streamTimer); streamTimer = 0; }
+          setStatus("PC disconnected");
+          $("phone-start-btn").disabled = false;
+          $("phone-start-btn").textContent = "Reconnect";
+        });
+
+        c.on("error", err => {
+          console.error("Phone DataConn error:", err);
+          if (conn === c) scheduleRetry("Link error");
+        });
+      });
+
+      peer.on("error", err => {
+        console.error("Phone Peer error:", err);
+        if (err && err.type === "peer-unavailable") {
+          scheduleRetry("Room not ready");
+        } else {
+          scheduleRetry(`Error (${err.type || "net"})`);
+        }
+      });
+    } catch (err) {
+      console.error("Phone Peer load error:", err);
+      setStatus("Network error loading WebRTC");
+      $("phone-start-btn").disabled = false;
+      $("phone-start-btn").textContent = "Retry Connect";
+    }
+  };
+
+  $("phone-zero-btn").addEventListener("click", () => {
+    zeroOffset = rawLast - 90;
+    phoneAngle = 90;
+    renderPhoneReadout();
+  });
+
+  const bindPhoneSensors = () => {
+    if (listenersBound) return;
+    listenersBound = true;
+    window.addEventListener("devicemotion", e => {
+      const g = e.accelerationIncludingGravity;
+      if (g && g.y !== null && g.z !== null && (Math.abs(g.y) + Math.abs(g.z)) > 0.25) {
+        gotMotion = true;
+        if ($("phone-sensor-label").textContent !== "Accelerometer live") {
+          $("phone-sensor-label").textContent = "Accelerometer live";
+        }
+        onRawAngle(90 + Math.atan2(g.z, g.y) * 180 / Math.PI);
+      }
+    });
+    window.addEventListener("deviceorientation", e => {
+      if (!gotMotion && e.beta !== null) {
+        if ($("phone-sensor-label").textContent !== "Gyro / tilt live") {
+          $("phone-sensor-label").textContent = "Gyro / tilt live";
+        }
+        onRawAngle(90 + (e.beta - 45));
+      }
+    });
+  };
+
+  // AUTO-START accelerometer & PC WebRTC link immediately on Android Chrome!
+  const needsTapPerm =
+    (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") ||
+    (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function");
+
+  if (!needsTapPerm) {
+    bindPhoneSensors();
+    $("phone-sensor-label").textContent = "Accelerometer auto-enabled";
+    $("phone-start-btn").textContent = "Connecting to PC…";
+    connectToPc();
+  } else {
+    $("phone-sensor-label").textContent = "Tap once to allow iPhone motion";
+    $("phone-start-btn").textContent = "Allow Motion & Connect";
+  }
+
+  $("phone-start-btn").addEventListener("click", async () => {
+    const permPromise = requestMotionPermissions();
+    $("phone-start-btn").disabled = true;
+    $("phone-start-btn").textContent = "Connecting…";
+    retries = 0;
+
+    await permPromise;
+    bindPhoneSensors();
+    await connectToPc();
+  });
+}
+
+/* ------------------------------------------------------------
+   UI UPDATE & BACKEND API (100% compatible with app.py)
+------------------------------------------------------------ */
+function postSet(k, v = 0) {
+  if (browserLive || demoMode || isStaticHost || !serverOnline) {
+    if (k === "inst") {
+      state.inst = Math.max(0, Math.min(INSTRUMENTS.length - 1, Number(v)));
+      if (browserLive || audioCtx) previewBrowserInst(state.inst);
+    }
+    if (k === "master") state.master = Math.max(0, Math.min(100, Number(v)));
+    if (k === "mute") state.mute = !state.mute;
+    syncAudioEngine();
+    renderUI();
+    return;
+  }
+  fetch(`/set?k=${encodeURIComponent(k)}&v=${encodeURIComponent(v)}`, { method: "POST" }).catch(() => {});
+  if (k === "inst") {
+    state.inst = Number(v);
+    renderUI();
+  } else if (k === "mute") {
+    state.mute = !state.mute;
+    renderUI();
+  } else if (k === "master") {
+    state.master = Number(v);
+  }
+}
+
+function triggerWarp() {
+  warpEnergy = 1.0;
+  const flash = $("warp-flash");
+  flash.classList.add("active");
+  setTimeout(() => flash.classList.remove("active"), 130);
+
+  const title = $("inst-title");
+  title.classList.add("switching");
+  setTimeout(() => {
+    title.textContent = INSTRUMENTS[state.inst].name;
+    title.classList.remove("switching");
+  }, 140);
+}
+
+function renderUI() {
+  const inst = INSTRUMENTS[state.inst] || INSTRUMENTS[0];
+  const note = NOTES[state.note] || NOTES[0];
+
+  if (state.inst !== lastInst) {
+    const first = lastInst === -1;
+    lastInst = state.inst;
+    if (!first) {
+      triggerWarp();
+      if (window.__lidwaveSetInstrument) window.__lidwaveSetInstrument(state.inst);
+    } else {
+      $("inst-title").textContent = inst.name;
+      if (window.__lidwaveSetInstrument) window.__lidwaveSetInstrument(state.inst);
+    }
+    $("inst-index").textContent = `World 0${state.inst + 1} / 06`;
+    $("dock-count").textContent = `0${state.inst + 1}`;
+    $("inst-gesture").textContent = inst.gesture;
+    $("inst-timbre").textContent = inst.timbre;
+    $("stat-mode").textContent = inst.profile;
+    $("stat-harm").textContent = `${inst.harmonics.length} Voices`;
+
+    document.querySelectorAll(".inst-card").forEach((el, i) => {
+      const on = i === state.inst;
+      el.classList.toggle("active", on);
+      el.querySelector(".badge-active").style.display = on ? "inline-block" : "none";
+    });
+    document.querySelectorAll(".gesture-card").forEach((el, i) => {
+      el.classList.toggle("active", i === state.inst);
+    });
+  }
+
+  // Lid angle gauge (70° to 130°)
+  const clamped = Math.max(70, Math.min(130, state.angle));
+  const t = (clamped - 70) / 60;
+  $("angle-val").textContent = `${Math.round(clamped)}°`;
+  $("angle-arc").setAttribute("stroke-dashoffset", String(Math.round(270 * (1 - t))));
+  $("angle-needle").setAttribute("transform", `rotate(${(-90 + t * 180).toFixed(1)} 110 108)`);
+  $("axis-zone").textContent = t < 0.33 ? "LOW" : t > 0.67 ? "HIGH" : "MID";
+
+  // Swara readout
+  $("active-swara").textContent = note.name;
+  $("active-freq").textContent = `${note.freq.toFixed(1)} Hz`;
+  document.querySelectorAll(".swara-node").forEach((el, i) => {
+    el.classList.toggle("active", i === state.note);
+  });
+
+  // Hand level (reflects mute cleanly as 0% and Muted)
+  const rawLvl = Math.max(0, Math.min(100, Math.round(state.level)));
+  const effLvl = state.mute ? 0 : rawLvl;
+  $("level-val").textContent = `${effLvl}%`;
+  $("level-fill").style.width = `${effLvl}%`;
+  $("level-bar-wrap").setAttribute("aria-valuenow", String(effLvl));
+  $("hand-state").textContent = state.mute
+    ? "Muted"
+    : state.hand
+      ? (rawLvl > 0 ? "Playing" : "Fist · Silent")
+      : "Show Hand";
+
+  const chip = $("cam-gesture-chip");
+  if (chip) {
+    if (!state.hand || !lastGestureStr) {
+      chip.textContent = "No Hand";
+    } else if (lastGestureStr === "0,0,0,0") {
+      chip.textContent = "0 0 0 0 · Fist";
+    } else if (lastGestureStr in GESTURE_MAP) {
+      chip.textContent = `${lastGestureStr.replaceAll(",", " ")} → ${INSTRUMENTS[GESTURE_MAP[lastGestureStr]].name}`;
+    } else {
+      chip.textContent = lastGestureStr.replaceAll(",", " ");
+    }
+  }
+
+  // Mute / Sound framed toggle
+  const muteBtn = $("mute-btn");
+  muteBtn.classList.toggle("muted", state.mute);
+  muteBtn.classList.toggle("sound-on", !state.mute);
+  muteBtn.setAttribute("aria-pressed", String(state.mute));
+  $("mute-label").textContent = state.mute ? "Sound Off" : "Sound On";
+
+  // Master slider
+  if (document.activeElement !== $("master-range")) {
+    $("master-range").value = String(state.master);
+  }
+  $("master-range").style.setProperty("--pct", `${state.master}%`);
+  $("master-val").textContent = `${state.master}%`;
+
+  // Status pills
+  const pPhone = $("pill-phone");
+  const pHand = $("pill-hand");
+  const pMode = $("pill-mode");
+  pPhone.className = "pill-status" + (state.linked || tiltActive ? " ok" : "");
+  pHand.className = "pill-status" + (state.hand ? " ok" : "");
+  pMode.className = "pill-status" + (browserLive ? " ok" : demoMode ? " gold" : serverOnline ? " ok" : "");
+  pMode.innerHTML = `<i></i>${browserLive ? "Browser" : demoMode ? "Demo" : serverOnline ? "Live" : "Offline"}`;
+
+  const liveBtn = $("live-btn");
+  if (!browserLoading) {
+    liveBtn.textContent = browserLive ? "Stop Live" : "Play Live";
+  }
+  liveBtn.classList.toggle("running", browserLive);
+
+  $("demo-toggle").classList.toggle("active", demoMode);
+  $("demo-bar").classList.toggle("visible", demoMode);
+  $("cam-tag").textContent = browserCamOn ? "Web Cam" : (serverOnline && !demoMode) ? "Live" : demoMode ? "Simulated" : "Standby";
+
+  if (phonePaired) {
+    $("conn-message").innerHTML = browserCamOn
+      ? "<strong>Phone Lid Linked</strong> · Tilt phone + show hand to play"
+      : "<strong>Phone Lid Linked</strong> · Tilt phone + click <strong>Play Live</strong> for cam";
+  } else if (browserLive) {
+    $("conn-message").innerHTML = browserCamOn
+      ? "<strong>Browser Live</strong> · Show hand or click <strong>Sa–Ga′</strong>"
+      : "<strong>Browser Audio Live</strong> · Click <strong>Sa–Ga′</strong> or press <strong>A–K</strong>";
+  } else if (demoMode) {
+    $("conn-message").innerHTML = "<strong>Demo</strong> active · Click <strong>Play Live</strong> for real audio &amp; cam";
+  } else if (serverOnline) {
+    $("conn-message").innerHTML = `${state.linked ? "<strong>Phone linked</strong>" : "Phone waiting"} · ${state.hand ? "<strong>Hand tracked</strong>" : "Show hand to play"}`;
+  } else {
+    $("conn-message").innerHTML = "Click <strong>Play Live</strong> for browser audio &amp; webcam";
+  }
+}
+
+/* Event Bindings */
+$("live-btn").addEventListener("click", startBrowserLive);
+$("tilt-btn").addEventListener("click", toggleTiltSensor);
+$("url-btn").addEventListener("click", () => {
+  if (isMobileDevice) toggleTiltSensor();
+  else openPhonePairingModal();
+});
+$("pair-close").addEventListener("click", () => $("pair-modal").classList.add("hidden"));
+$("pair-copy").addEventListener("click", () => {
+  const txt = $("pair-url").textContent;
+  navigator.clipboard?.writeText(txt).then(() => {
+    $("pair-copy").textContent = "Copied!";
+    setTimeout(() => $("pair-copy").textContent = "Copy Link", 1400);
+  }).catch(() => {});
+});
+$("pair-new").addEventListener("click", () => openPhonePairingModal(true));
+$("pair-start-play").addEventListener("click", async () => {
+  $("pair-modal").classList.add("hidden");
+  if (!browserLive) await startBrowserLive(true);
+});
+$("pair-open-phyphox").addEventListener("click", () => {
+  $("pair-modal").classList.add("hidden");
+  $("setup-modal").classList.remove("hidden");
+  $("setup-advanced").classList.add("open");
+  $("phyphox-input").focus();
+});
+
+function normalizePhoneUrl(raw) {
+  let u = (raw || "").trim().replace(/\/+$/, "");
+  if (u && !/^https?:\/\//i.test(u)) u = "http://" + u;
+  return u;
+}
+
+function startBrowserPhonePoll(targetUrl) {
+  if (browserPhoneTimer) {
+    clearInterval(browserPhoneTimer);
+    browserPhoneTimer = 0;
+  }
+  if (!targetUrl) return;
+  if (location.protocol === "https:" && targetUrl.startsWith("http://")) {
+    $("setup-note").className = "setup-note warn";
+    $("setup-note").innerHTML = "HTTPS websites block plain <code>http://</code> local Phyphox IPs. For direct Phyphox, run <code>python app.py</code> and open <code>http://localhost:8000</code>—or play right here using webcam gestures + <strong>Sa–Ga′</strong> / <strong>Tilt</strong>!";
+    return;
+  }
+  browserPhoneTimer = setInterval(async () => {
+    if (!browserLive || serverOnline) return;
+    try {
+      const res = await fetch(`${targetUrl}/get?accY&accZ`, { cache: "no-store" });
+      const data = (await res.json()).buffer;
+      const y = data.accY.buffer[data.accY.buffer.length - 1];
+      const z = data.accZ.buffer[data.accZ.buffer.length - 1];
+      if (y !== null && z !== null) {
+        state.angle = 0.7 * state.angle + 0.3 * (90 + Math.atan2(z, y) * 180 / Math.PI);
+        state.note = Math.max(0, Math.min(7, Math.floor((state.angle - 70) / 60 * 8)));
+        state.linked = true;
+        renderUI();
+      }
+    } catch {
+      state.linked = false;
+    }
+  }, 80);
+}
+
+$("setup-connect").addEventListener("click", async () => {
+  const raw = normalizePhoneUrl($("phyphox-input").value);
+  if (raw) {
+    phyphoxUrl = raw;
+    try { localStorage.setItem(SAVED_URL_KEY, raw); } catch {}
+  }
+
+  // Case 1: app.py is running locally — send URL straight to app.py (exact terminal flow!)
+  if (serverOnline && !isStaticHost) {
+    if (raw) {
+      await fetch(`/set?k=url&v=${encodeURIComponent(raw)}`, { method: "POST" }).catch(() => {});
+    }
+    demoMode = false;
+    $("setup-modal").classList.add("hidden");
+    renderUI();
+    return;
+  }
+
+  // Case 2: Static web (Surge) — start browser hand_landmarker.task + Web Audio synth
+  if (location.protocol === "https:" && raw.startsWith("http://")) {
+    $("setup-note").className = "setup-note warn";
+    $("setup-note").innerHTML = "Note: HTTPS blocks plain <code>http://</code> local Phyphox IPs. Starting <strong>hand_landmarker.task</strong> webcam gestures + Web Audio synth right here! For direct Phyphox, run <code>python app.py</code> at <code>http://localhost:8000</code>.";
+    setTimeout(() => $("setup-modal").classList.add("hidden"), 2400);
+  } else {
+    $("setup-modal").classList.add("hidden");
+  }
+  await startBrowserLive();
+  if (raw) startBrowserPhonePoll(raw);
+});
+
+$("setup-nophone").addEventListener("click", async () => {
+  $("setup-modal").classList.add("hidden");
+  if (isMobileDevice && !tiltActive) toggleTiltSensor();
+  await startBrowserLive(true);
+});
+
+$("setup-nocam").addEventListener("click", async () => {
+  $("setup-modal").classList.add("hidden");
+  if (isMobileDevice && !tiltActive) toggleTiltSensor();
+  await startBrowserLive(false);
+});
+
+$("setup-toggle-phone").addEventListener("click", () => {
+  if (isMobileDevice) {
+    $("setup-advanced").classList.toggle("open");
+    if ($("setup-advanced").classList.contains("open")) $("phyphox-input").focus();
+  } else {
+    openPhonePairingModal();
+  }
+});
+
+$("phyphox-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") $("setup-connect").click();
+});
+
+// Configure standalone Mobile Solo Mode vs PC mode automatically!
+if (isPhoneController) {
+  initPhoneControllerMode();
+} else if (isMobileDevice) {
+  $("setup-kicker").textContent = "Mobile Solo Studio · No 2nd Device Needed";
+  $("setup-title").textContent = "Play Solo on Phone";
+  $("setup-desc").textContent = "Tilt your phone to change notes, tap Sa–Ga′ or use your front camera for live hand gestures & sound—all on this phone.";
+  $("how-strip").innerHTML = `
+    <div class="how-pill"><strong>Tilt Phone</strong>Note (Sa–Ga′)</div>
+    <div class="how-pill"><strong>Tap / Hand</strong>Live Volume</div>
+    <div class="how-pill"><strong>Swipe / Keys</strong>6 Instruments</div>
+  `;
+  $("setup-nophone").textContent = "Start Solo (Tilt + Camera + Sound)";
+  $("setup-nocam").textContent = "Solo (Tilt + Touch)";
+  $("setup-toggle-phone").textContent = "Use Phyphox";
+  // Auto-enable accelerometer immediately on mobile browsers that don't require an iOS tap gate
+  const needsPerm =
+    (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") ||
+    (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function");
+  if (!needsPerm && !tiltActive) toggleTiltSensor();
+} else if (!isStaticHost) {
+  // Auto-open Phyphox URL panel only when running locally (app.py detected)
+  $("setup-advanced").classList.add("open");
+}
+
+// Live golden audio oscilloscope inside telemetry panel
+(function drawWave() {
+  requestAnimationFrame(drawWave);
+  const c = $("wave-canvas");
+  if (!c || !isTabVisible) return;
+  const ctx = c.getContext("2d");
+  const w = c.width, h = c.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = state.mute ? "rgba(255,142,107,0.35)" : "rgba(245,184,91,0.88)";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  if (analyser && waveData && audioCtx && audioCtx.state === "running") {
+    analyser.getByteTimeDomainData(waveData);
+    for (let i = 0; i < waveData.length; i++) {
+      const x = (i / (waveData.length - 1)) * w;
+      const y = (waveData[i] / 255) * h;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+  } else {
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+  }
+  ctx.stroke();
+})();
+
+$("swara-rail").addEventListener("click", e => {
+  const btn = e.target.closest(".swara-node");
+  if (!btn) return;
+  if (demoMode) {
+    demoAuto = false;
+    $("demo-auto").classList.remove("active");
+  }
+  playNoteIndex(btn.dataset.n, 1000);
+});
+$("inst-grid").addEventListener("click", e => {
+  const card = e.target.closest(".inst-card");
+  if (!card) return;
+  postSet("inst", card.dataset.i);
+  $("stage").scrollIntoView({ behavior: "smooth" });
+});
+
+$("prev-inst").addEventListener("click", () => {
+  postSet("inst", (state.inst + INSTRUMENTS.length - 1) % INSTRUMENTS.length);
+});
+
+$("next-inst").addEventListener("click", () => {
+  postSet("inst", (state.inst + 1) % INSTRUMENTS.length);
+});
+
+$("mute-btn").addEventListener("click", () => postSet("mute", 0));
+
+$("master-range").addEventListener("input", e => {
+  const v = Number(e.target.value);
+  e.target.style.setProperty("--pct", `${v}%`);
+  $("master-val").textContent = `${v}%`;
+  postSet("master", v);
+});
+
+$("demo-toggle").addEventListener("click", () => {
+  demoMode = !demoMode;
+  if (demoMode) {
+    state.linked = true;
+    state.hand = true;
+    state.level = Number($("demo-level").value);
+  } else if (!serverOnline) {
+    state.linked = false;
+    state.hand = false;
+    state.level = 0;
+  }
+  renderUI();
+});
+
+$("demo-auto").addEventListener("click", () => {
+  demoAuto = !demoAuto;
+  $("demo-auto").classList.toggle("active", demoAuto);
+});
+
+$("demo-angle").addEventListener("input", e => {
+  demoAuto = false;
+  $("demo-auto").classList.remove("active");
+  state.angle = Number(e.target.value);
+  state.note = Math.max(0, Math.min(7, Math.floor((state.angle - 70) / 60 * 8)));
+  renderUI();
+});
+
+$("demo-level").addEventListener("input", e => {
+  demoAuto = false;
+  $("demo-auto").classList.remove("active");
+  state.level = Number(e.target.value);
+  state.hand = state.level > 0;
+  renderUI();
+});
+
+// Keyboard shortcuts + live piano keys A–K for Sa–Ga′
+const KEY_NOTES = { a: 0, s: 1, d: 2, f: 3, g: 4, h: 5, j: 6, k: 7 };
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  const k = e.key.toLowerCase();
+  if (k >= "1" && k <= "6") postSet("inst", Number(k) - 1);
+  else if (k in KEY_NOTES && !e.repeat) playNoteIndex(KEY_NOTES[k], 900);
+  else if (e.key === "ArrowRight") postSet("inst", (state.inst + 1) % INSTRUMENTS.length);
+  else if (e.key === "ArrowLeft") postSet("inst", (state.inst + INSTRUMENTS.length - 1) % INSTRUMENTS.length);
+  else if (k === "m") postSet("mute", 0);
+  else if (k === "d") $("demo-toggle").click();
+});
+
+// Pointer parallax for subtle 3D stage life
+window.addEventListener("pointermove", e => {
+  mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+  mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+}, { passive: true });
+
+// Active nav indicator on scroll
+const sections = [...document.querySelectorAll("main > section")];
+const navLinks = [...document.querySelectorAll(".micro-nav a")];
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting) {
+      const id = en.target.id;
+      navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === `#${id}`));
+    }
+  });
+}, { threshold: 0.38 });
+sections.forEach(s => obs.observe(s));
+
+// Visibility pause
+document.addEventListener("visibilitychange", () => {
+  isTabVisible = !document.hidden;
+});
+
+/* ------------------------------------------------------------
+   POLLING LOOP — /state & /frame
+------------------------------------------------------------ */
+async function pollState() {
+  if (!demoMode && !browserLive && !isStaticHost) {
+    try {
+      const res = await fetch("/state", { cache: "no-store" });
+      if (!res.ok) throw new Error("http");
+      const s = await res.json();
+      serverOnline = true;
+      state.angle = Number(s.angle ?? 90);
+      state.note = Math.max(0, Math.min(7, Number(s.note ?? 0)));
+      state.inst = Math.max(0, Math.min(INSTRUMENTS.length - 1, Number(s.inst ?? 0)));
+      state.mute = Boolean(s.mute);
+      state.linked = Boolean(s.linked);
+      state.hand = Boolean(s.hand);
+      state.master = Number(s.master ?? 70);
+      state.level = Number(s.level ?? 0);
+      if (typeof s.gesture === "string") lastGestureStr = s.gesture;
+      if (s.url && !$("phyphox-input").value) {
+        $("phyphox-input").value = s.url;
+        $("setup-modal").classList.add("hidden");
+      }
+    } catch {
+      serverOnline = false;
+    }
+    renderUI();
+  }
+  setTimeout(pollState, 110);
+}
+
+const camImg = $("cam-img");
+const camFrame = $("cam-frame");
+function pollFrame() {
+  if (!demoMode && !browserLive && !isStaticHost && isTabVisible) {
+    camImg.src = "/frame?" + Date.now();
+  } else {
+    setTimeout(pollFrame, 450);
+  }
+}
+camImg.onload = () => {
+  if (camImg.naturalWidth > 0) camFrame.classList.add("has-feed");
+  else camFrame.classList.remove("has-feed");
+  setTimeout(pollFrame, 85);
+};
+camImg.onerror = () => {
+  camFrame.classList.remove("has-feed");
+  setTimeout(pollFrame, 500);
+};
+
+// Demo auto oscillator
+setInterval(() => {
+  if (!demoMode || !demoAuto) return;
+  demoT += 0.06;
+  state.angle = 100 + Math.sin(demoT * 0.8) * 26;
+  state.note = Math.max(0, Math.min(7, Math.floor((state.angle - 70) / 60 * 8)));
+  state.level = Math.round(48 + Math.sin(demoT * 1.45) * 38);
+  state.hand = state.level > 6;
+  state.linked = true;
+  $("demo-angle").value = String(Math.round(state.angle));
+  $("demo-level").value = String(state.level);
+  renderUI();
+}, 60);
+
+renderUI();
+pollState();
+pollFrame();
+
+// Dismiss preloader quickly
+setTimeout(() => $("preloader").classList.add("done"), 650);
+
+/* ------------------------------------------------------------
+   REAL-TIME 3D COSMIC ORBITAL STAGE (THREE.JS + FALLBACK)
+   Signature JUNKBRANDING visual motif: Deep cosmic black/indigo
+   with glowing golden orbital arcs & morphing instrument worlds.
+------------------------------------------------------------ */
+function startFallback2D() {
+  const c = $("fallback-canvas");
+  c.style.display = "block";
+  $("stage-canvas").style.display = "none";
+  const ctx = c.getContext("2d");
+  const stars = Array.from({ length: 160 }, () => ({
+    x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + 0.3, a: Math.random() * 0.6 + 0.2
+  }));
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = window.innerWidth * dpr;
+    c.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  let t = 0;
+  function frame() {
+    if (isTabVisible) {
+      t += prefersReduced ? 0.002 : 0.012;
+      const w = window.innerWidth, h = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2 + mouseX * 18;
+      const cy = h * 0.44 + mouseY * 14;
+      const r = Math.min(w, h) * 0.29 + (state.level / 100) * 28;
+      const grad = ctx.createRadialGradient(cx, cy, r * 0.05, cx, cy, r * 1.9);
+      grad.addColorStop(0, "rgba(245,184,91,0.18)");
+      grad.addColorStop(0.45, "rgba(26,28,74,0.28)");
+      grad.addColorStop(1, "rgba(3,3,8,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      stars.forEach(s => {
+        ctx.fillStyle = `rgba(255,232,190,${s.a * (0.65 + 0.35 * Math.sin(t * 2 + s.x * 10))})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      // Golden orbital arcs
+      for (let i = 0; i < 3; i++) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * (i % 2 ? -0.25 : 0.3) + i * 1.1 + (state.angle - 90) * 0.015);
+        ctx.scale(1, 0.36 + i * 0.14);
+        ctx.strokeStyle = i === 0 ? "rgba(255,225,161,0.85)" : "rgba(245,184,91,0.38)";
+        ctx.lineWidth = i === 0 ? 2.4 : 1.1;
+        ctx.shadowColor = "#f5b85b";
+        ctx.shadowBlur = i === 0 ? 26 : 12;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (0.85 + i * 0.14), 0, Math.PI * 1.72);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+async function initThree() {
+  let THREE;
+  try {
+    THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");
+  } catch {
+    startFallback2D();
+    return;
+  }
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas: $("stage-canvas"),
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance"
+    });
+  } catch {
+    startFallback2D();
+    return;
+  }
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x04040d, 0.06);
+
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 0.35, 9.2);
+
+  // Soft circular glow sprite texture
+  const spriteCanvas = document.createElement("canvas");
+  spriteCanvas.width = spriteCanvas.height = 64;
+  const sctx = spriteCanvas.getContext("2d");
+  const sg = sctx.createRadialGradient(32, 32, 1, 32, 32, 32);
+  sg.addColorStop(0, "rgba(255,244,214,1)");
+  sg.addColorStop(0.3, "rgba(245,184,91,0.65)");
+  sg.addColorStop(1, "rgba(245,184,91,0)");
+  sctx.fillStyle = sg;
+  sctx.fillRect(0, 0, 64, 64);
+  const glowTex = new THREE.CanvasTexture(spriteCanvas);
+
+  // Lighting
+  const ambient = new THREE.AmbientLight(0x3a417d, 1.85);
+  scene.add(ambient);
+  const keyLight = new THREE.PointLight(0xffcf7d, 5.2, 34);
+  keyLight.position.set(4, 4.2, 5.5);
+  scene.add(keyLight);
+  const fillLight = new THREE.PointLight(0xfff0d4, 2.2, 22);
+  fillLight.position.set(-2.5, 1.5, 6.5);
+  scene.add(fillLight);
+  const rimLight = new THREE.PointLight(0x8fa0ff, 2.8, 26);
+  rimLight.position.set(-5, -2.5, -3);
+  scene.add(rimLight);
+  const coreLight = new THREE.PointLight(0xf5b85b, 3.0, 14);
+  scene.add(coreLight);
+
+  // Master Rig — lifted cleanly above the hero instrument typography
+  const rig = new THREE.Group();
+  rig.position.y = window.innerWidth <= 780 ? 1.55 : 1.18;
+  scene.add(rig);
+
+  // Signature JUNKBRANDING Glowing Golden Orbital Arcs
+  const arcMatMain = new THREE.MeshBasicMaterial({
+    color: 0xffd584,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending
+  });
+  const arcMatHalo = new THREE.MeshBasicMaterial({
+    color: 0xf5b85b,
+    transparent: true,
+    opacity: 0.24,
+    blending: THREE.AdditiveBlending
+  });
+  const arcMatIndigo = new THREE.MeshBasicMaterial({
+    color: 0x7c8cff,
+    transparent: true,
+    opacity: 0.2,
+    blending: THREE.AdditiveBlending
+  });
+
+  const orbitPrimary = new THREE.Group();
+  const ringMain = new THREE.Mesh(new THREE.TorusGeometry(3.05, 0.022, 16, 180, Math.PI * 1.65), arcMatMain);
+  const ringHalo = new THREE.Mesh(new THREE.TorusGeometry(3.05, 0.09, 12, 160, Math.PI * 1.65), arcMatHalo);
+  orbitPrimary.add(ringMain, ringHalo);
+  orbitPrimary.rotation.set(1.18, 0.28, 0.22);
+  rig.add(orbitPrimary);
+
+  const orbitSecondary = new THREE.Group();
+  const ringSec = new THREE.Mesh(new THREE.TorusGeometry(3.62, 0.012, 12, 180, Math.PI * 1.35), arcMatIndigo);
+  const ringSecGold = new THREE.Mesh(new THREE.TorusGeometry(2.45, 0.01, 12, 150), arcMatHalo);
+  orbitSecondary.add(ringSec, ringSecGold);
+  orbitSecondary.rotation.set(1.42, -0.45, 0.9);
+  rig.add(orbitSecondary);
+
+  // 8 Orbital Note Nodes (Sa .. Ga′)
+  const noteNodes = [];
+  const noteGeo = new THREE.SphereGeometry(0.08, 16, 16);
+  for (let i = 0; i < 8; i++) {
+    const m = new THREE.MeshBasicMaterial({ color: 0xf5b85b, transparent: true, opacity: 0.35 });
+    const mesh = new THREE.Mesh(noteGeo, m);
+    const theta = (i / 8) * Math.PI * 2;
+    mesh.position.set(Math.cos(theta) * 3.05, Math.sin(theta) * 3.05, 0);
+    orbitPrimary.add(mesh);
+    noteNodes.push(mesh);
+  }
+
+  // Luminous golden core energy sphere
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: 0x161428,
+    emissive: 0xf5b85b,
+    emissiveIntensity: 0.5,
+    metalness: 0.85,
+    roughness: 0.18
+  });
+  const coreWire = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.76, 1),
+    new THREE.MeshBasicMaterial({ color: 0xffe1a1, wireframe: true, transparent: true, opacity: 0.18 })
+  );
+  rig.add(coreWire);
+
+  // Shared gold brushed material for instrument sculptures
+  const goldMetal = new THREE.MeshStandardMaterial({
+    color: 0xf5c878,
+    metalness: 0.92,
+    roughness: 0.22,
+    emissive: 0x422408,
+    emissiveIntensity: 0.45
+  });
+  const obsidianMat = new THREE.MeshStandardMaterial({
+    color: 0x26294a,
+    metalness: 0.84,
+    roughness: 0.24,
+    emissive: 0x1b1208,
+    emissiveIntensity: 0.45
+  });
+
+  // 6 Distinct 3D Instrument Sculptures
+  const sculptures = [];
+
+  // 0: Bansuri (angled flute with airflow harmonic rings)
+  const gBansuri = new THREE.Group();
+  const flute = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 3.8, 28), goldMetal);
+  flute.rotation.z = Math.PI * 0.36;
+  gBansuri.add(flute);
+  for (let i = -2; i <= 3; i++) {
+    const hole = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.014, 10, 24), obsidianMat);
+    hole.position.set(i * 0.38, -i * 0.18, 0);
+    hole.rotation.z = Math.PI * 0.36;
+    hole.rotation.x = Math.PI / 2;
+    gBansuri.add(hole);
+  }
+  const breathRing = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.015, 12, 80), arcMatMain);
+  gBansuri.add(breathRing);
+  sculptures.push(gBansuri);
+
+  // 1: Sitar (resonant gourd core + vibrating harmonic strings)
+  const gSitar = new THREE.Group();
+  const gourd = new THREE.Mesh(new THREE.SphereGeometry(0.86, 36, 36), obsidianMat);
+  gourd.scale.set(1, 0.86, 0.72);
+  gSitar.add(gourd);
+  const sitarNeck = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.3, 0.12), goldMetal);
+  sitarNeck.position.set(0.55, 0.85, 0);
+  sitarNeck.rotation.z = -0.35;
+  gSitar.add(sitarNeck);
+  for (let i = 0; i < 5; i++) {
+    const r = 1.05 + i * 0.18;
+    const hRing = new THREE.Mesh(new THREE.TorusGeometry(r, 0.009, 10, 96), arcMatMain);
+    hRing.rotation.x = i * 0.35;
+    hRing.rotation.y = i * 0.48;
+    gSitar.add(hRing);
+  }
+  sculptures.push(gSitar);
+
+  // 2: Harmonium (floating reed bellows lamellae)
+  const gHarmonium = new THREE.Group();
+  for (let i = -3; i <= 3; i++) {
+    const h = 1.25 - Math.abs(i) * 0.12;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.2, h, 0.56), i % 2 ? obsidianMat : goldMetal);
+    bar.position.set(i * 0.32, 0, 0);
+    gHarmonium.add(bar);
+  }
+  const frameBox = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.55, 0.74), new THREE.MeshBasicMaterial({
+    color: 0xf5b85b, wireframe: true, transparent: true, opacity: 0.25
+  }));
+  gHarmonium.add(frameBox);
+  sculptures.push(gHarmonium);
+
+  // 3: Piano (curved floating 3D keyboard arc)
+  const gPiano = new THREE.Group();
+  for (let i = -5; i <= 5; i++) {
+    const ang = i * 0.16;
+    const isSharp = Math.abs(i) === 1 || Math.abs(i) === 3 || i === 4;
+    const key = new THREE.Mesh(new THREE.BoxGeometry(0.18, isSharp ? 0.22 : 0.14, isSharp ? 0.65 : 1.05), isSharp ? obsidianMat : goldMetal);
+    key.position.set(Math.sin(ang) * 2.0, isSharp ? 0.12 : 0, Math.cos(ang) * 0.55 - 0.55);
+    key.rotation.y = -ang * 0.65;
+    gPiano.add(key);
+  }
+  sculptures.push(gPiano);
+
+  // 4: Guitar (concentric acoustic rosette + 6 taut glowing strings)
+  const gGuitar = new THREE.Group();
+  const rosette = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.045, 16, 96), goldMetal);
+  const innerR = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.014, 12, 72), arcMatMain);
+  gGuitar.add(rosette, innerR);
+  for (let i = 0; i < 6; i++) {
+    const x = (i - 2.5) * 0.22;
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 2.75, 8), arcMatMain);
+    s.position.x = x;
+    gGuitar.add(s);
+  }
+  sculptures.push(gGuitar);
+
+  // 5: Santoor (crystalline trapezoidal string pyramid)
+  const gSantoor = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    const w = 2.6 - i * 0.26;
+    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, w, 8), i % 2 ? goldMetal : arcMatMain);
+    str.rotation.z = Math.PI / 2;
+    str.position.set(0, (i - 3) * 0.24, (i - 3) * 0.06);
+    gSantoor.add(str);
+  }
+  const trap = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.018, 8, 4), goldMetal);
+  trap.rotation.z = Math.PI / 4;
+  gSantoor.add(trap);
+  sculptures.push(gSantoor);
+
+  sculptures.forEach((g, i) => {
+    g.visible = i === state.inst;
+    rig.add(g);
+  });
+
+  // Cosmic Dust & Starfield
+  const starCount = 1100;
+  const starPos = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const radius = 5.5 + Math.random() * 22;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    starPos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+    starPos[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+    starPos[i * 3 + 2] = radius * Math.cos(phi) - 4;
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+  const starMat = new THREE.PointsMaterial({
+    color: 0xffe4ad,
+    size: 0.14,
+    map: glowTex,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const stars = new THREE.Points(starGeo, starMat);
+  scene.add(stars);
+
+  // Orbiting Golden Ember Ring
+  const emberCount = 180;
+  const emberPos = new Float32Array(emberCount * 3);
+  for (let i = 0; i < emberCount; i++) {
+    const a = (i / emberCount) * Math.PI * 2;
+    const r = 2.6 + Math.random() * 1.1;
+    emberPos[i * 3] = Math.cos(a) * r;
+    emberPos[i * 3 + 1] = Math.sin(a) * r;
+    emberPos[i * 3 + 2] = (Math.random() - 0.5) * 0.45;
+  }
+  const emberGeo = new THREE.BufferGeometry();
+  emberGeo.setAttribute("position", new THREE.BufferAttribute(emberPos, 3));
+  const embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({
+    color: 0xffd584,
+    size: 0.16,
+    map: glowTex,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  }));
+  orbitPrimary.add(embers);
+
+  // Hook instrument switch from UI
+  window.__lidwaveSetInstrument = idx => {
+    sculptures.forEach((g, i) => g.visible = i === idx);
+    const col = new THREE.Color(INSTRUMENTS[idx].hue);
+    goldMetal.color.lerp(col, 0.5);
+    coreLight.color.copy(col);
+    arcMatMain.color.copy(col).lerp(new THREE.Color(0xffffff), 0.35);
+  };
+  window.__lidwaveSetInstrument(state.inst);
+
+  // Resize handler
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    rig.position.y = window.innerWidth <= 780 ? 1.55 : 1.18;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // Smooth render loop
+  let smoothAngle = 90, smoothLevel = 0, t = 0;
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (!isTabVisible) return;
+
+    const dt = Math.min(clock.getDelta(), 0.05);
+    t += prefersReduced ? dt * 0.2 : dt;
+
+    smoothAngle += (state.angle - smoothAngle) * 0.08;
+    const targetLevel = state.mute ? 0 : state.level / 100;
+    smoothLevel += (targetLevel - smoothLevel) * 0.1;
+    warpEnergy *= 0.91;
+
+    // Wormhole scroll & instrument switch FOV burst
+    const scrollProgress = Math.min(1, window.scrollY / Math.max(window.innerHeight, 1));
+    const baseZ = window.innerWidth <= 780 ? 11.2 : 9.8;
+    camera.fov = 46 + warpEnergy * 14 + scrollProgress * 6;
+    camera.position.z = baseZ - smoothLevel * 0.65 + scrollProgress * 1.4 - warpEnergy * 1.1;
+    camera.position.x += (mouseX * 0.65 - camera.position.x) * 0.05;
+    camera.position.y += (0.45 - mouseY * 0.35 - scrollProgress * 0.85 - camera.position.y) * 0.05;
+    camera.lookAt(0, 0.2 - scrollProgress * 0.45, 0);
+    camera.updateProjectionMatrix();
+
+    // Orbital rig rotation driven by lid angle
+    const pitchNorm = (smoothAngle - 100) / 30;
+    rig.rotation.x += (pitchNorm * 0.42 - rig.rotation.x) * 0.06;
+    rig.rotation.y += (mouseX * 0.35 + t * 0.08 - rig.rotation.y) * 0.04;
+
+    orbitPrimary.rotation.z += dt * (0.24 + smoothLevel * 0.55 + warpEnergy * 3.2);
+    orbitSecondary.rotation.z -= dt * (0.14 + smoothLevel * 0.35);
+
+    const pulse = 1 + smoothLevel * 0.18 + Math.sin(t * (2.5 + state.note * 0.5)) * (0.02 + smoothLevel * 0.045);
+    const activeSculpt = sculptures[state.inst];
+    if (activeSculpt) {
+      activeSculpt.scale.setScalar(pulse);
+      activeSculpt.rotation.y = Math.sin(t * 0.65) * 0.25 + warpEnergy * 1.8;
+      if (state.inst === 2) {
+        activeSculpt.children.forEach((child, idx) => {
+          if (idx < 7) child.scale.y = 1 + Math.sin(t * 5 + idx * 0.9) * (0.08 + smoothLevel * 0.38);
+        });
+      } else if (state.inst === 3) {
+        activeSculpt.children.forEach((child, idx) => {
+          const wave = Math.max(0, 1 - Math.abs((idx / 10) * 7 - state.note) * 0.7);
+          child.position.y = (idx % 2 ? 0.1 : 0) - wave * (0.08 + smoothLevel * 0.26);
+        });
+      } else if (state.inst === 0) {
+        breathRing.scale.setScalar(1 + smoothLevel * 0.55 + Math.sin(t * 3.8) * 0.06);
+      }
+    }
+
+    // Highlight active Swara node on the golden ring
+    noteNodes.forEach((node, i) => {
+      const on = i === state.note;
+      const targetScale = on ? (1.9 + smoothLevel * 1.1) : 0.75;
+      node.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.16);
+      node.material.opacity = on ? 1.0 : 0.26;
+      node.material.color.setHex(on ? 0xffe9b5 : 0xf5b85b);
+    });
+
+    coreWire.rotation.y -= dt * 0.28;
+    coreWire.rotation.x += dt * 0.17;
+    coreLight.intensity = 2.4 + smoothLevel * 4.5 + warpEnergy * 4;
+    arcMatHalo.opacity = 0.2 + smoothLevel * 0.24 + warpEnergy * 0.22;
+    stars.rotation.y += dt * 0.014;
+    stars.rotation.x += dt * 0.004;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+initThree();
+</script>
+</body>
+</html>

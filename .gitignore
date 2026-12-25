@@ -1,0 +1,18 @@
+# Build artifacts (LidWave.exe is 132.7 MB — upload it to GitHub Releases instead)
+dist/
+build/
+*.spec
+*.exe
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# OS / Editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
