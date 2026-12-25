@@ -3,7 +3,7 @@
 A real-time **spatial gesture & tilt-controlled musical instrument** that turns your **laptop lid** into a pitch controller and your **webcam** into a hand-tracking volume & instrument deck.
 
 - **Live Web Studio:** https://lidwave.surge.sh
-- **Standalone Windows App (`LidWave.exe`):** Download from the **Releases** tab (no Python or terminal commands required).
+- **Standalone Windows App (`LidWave.exe`):** Download from [GitHub Releases](https://github.com/Harsh-Saroj/LidWave/releases) (no Python or terminal commands required).
 
 ---
 
@@ -51,7 +51,7 @@ I want to be completely transparent about how **LidWave** was built:
 
 ### Option 1 — Run from Source (`app.py`)
 ```powershell
-git clone https://github.com/<your-username>/LidWave.git
+git clone https://github.com/Harsh-Saroj/LidWave.git
 cd LidWave
 pip install -r requirements.txt
 python app.py
@@ -63,7 +63,7 @@ python app.py http://192.168.1.5:8080
 Press **`q`** in the Camera window to stop.
 
 ### Option 2 — One-Click Windows App (`LidWave.exe`)
-Download `LidWave.exe` from the repository's **Releases** page and double-click it (takes ~15s to unpack on launch). No Python or `pip` required.
+Download `LidWave.exe` from [GitHub Releases](https://github.com/Harsh-Saroj/LidWave/releases) and double-click it (takes ~15s to unpack on launch). No Python or `pip` required.
 
 ### Option 3 — Play Directly in Browser
 Open **https://lidwave.surge.sh** (zero downloads, zero commands).
