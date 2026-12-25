@@ -1,7 +1,7 @@
 import json, math, time
 from urllib.request import urlopen
 
-URL = "http://192.168.29.96:8080"  # yahan apne phone wala address likho
+URL = "http://192.168.1.5:8080"  # yahan apne phone wala address likho
 
 while True:
     data = json.load(urlopen(URL + "/get?accY&accZ", timeout=3))["buffer"]
