@@ -42,26 +42,41 @@ The 3D interface, the in-browser Web Audio and MediaPipe JS, the WebRTC QR phone
 
 ---
 
-##  How to Run (Windows PowerShell)
+## How to Run
 
-### Option 1 — Run from Source (`app.py`)
+### From source
+
 ```powershell
 git clone https://github.com/Harsh-Saroj/LidWave.git
 cd LidWave
 pip install -r requirements.txt
 python app.py
 ```
-Your browser opens **`http://localhost:8000`**. Enter your phone's **Phyphox URL** (e.g., `http://192.168.1.5:8080`) right inside the popup modal—or pass it as an argument:
+
+Your browser opens at http://localhost:8000. Paste the phone's Phyphox address into the popup, or pass it on the command line:
+
 ```powershell
 python app.py http://192.168.1.5:8080
 ```
-Press **`q`** in the Camera window to stop.
 
-### Option 2 — One-Click Windows App (`LidWave.exe`)
-Download `LidWave.exe` from [GitHub Releases](https://github.com/Harsh-Saroj/LidWave/releases) and double-click it (takes ~15s to unpack on launch). No Python or `pip` required.
+Press q in the camera window to stop.
 
-### Option 3 — Play Directly in Browser
-Open **https://lidwave.surge.sh** (zero downloads, zero commands).
+### The Windows app
+
+Download LidWave.exe from Releases and double click it. It is the same app packed with PyInstaller, so it unpacks itself first and takes a few seconds to start. No Python needed.
+
+### In the browser
+
+Open https://lidwave.surge.sh. Nothing to install, but it needs internet, because MediaPipe, Three.js and PeerJS load from a CDN.
+
+### The phone
+
+1. Install Phyphox on the phone.
+2. Open the Accelerometer experiment and turn on Remote access. It shows an address like http://192.168.1.5:8080.
+3. Put the phone on the lid.
+4. Paste that address into the app's popup. The phone and the laptop have to be on the same Wi-Fi.
+
+On the hosted page the phone pairs with a QR code instead, and Phyphox is not needed. That page cannot talk to Phyphox directly, because it is https and Phyphox is plain http on your network, so the browser blocks it.
 
 ---
 
