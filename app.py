@@ -126,7 +126,10 @@ server = ThreadingHTTPServer(("0.0.0.0", 8000), Web)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 threading.Thread(target=read_phone, daemon=True).start()
 
-ip = socket.gethostbyname(socket.gethostname())
+try:
+    ip = socket.gethostbyname(socket.gethostname())
+except OSError:
+    ip = "localhost"
 print("Laptop par kholein:  http://localhost:8000")
 print(f"Phone/dusre device par:  http://{ip}:8000")
 
