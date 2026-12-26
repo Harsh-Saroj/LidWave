@@ -27,18 +27,20 @@ The 3D interface, the in-browser Web Audio and MediaPipe JS, the WebRTC QR phone
 
 ---
 
-##  Instrument Gestures
+## Instrument Gestures
 
-| # | Instrument | Gesture (`Index, Middle, Ring, Little`) | Sound Profile |
-|---|---|---|---|
-| 1 | **Bansuri** | Index finger (`1, 0, 0, 0`) | Sustain · 3 harmonics |
-| 2 | **Sitar** | Index + Middle (`1, 1, 0, 0`) | Pluck `0.6s` · 7 harmonics |
-| 3 | **Harmonium** | Index + Middle + Ring (`1, 1, 1, 0`) | Sustain · 6 harmonics |
-| 4 | **Piano** | Four fingers (`1, 1, 1, 1`) | Decay `0.8s` · 5 harmonics |
-| 5 | **Guitar** | Index + Little (`1, 0, 0, 1`) | Pluck `0.5s` · 5 harmonics |
-| 6 | **Santoor** | Little finger only (`0, 0, 0, 1`) | Spark `0.2s` · 5 harmonics |
+Fingers are listed in the order index, middle, ring, little, and 1 means that finger is up. Hold a pattern for a few frames and the instrument switches.
 
-- **Fist (`0, 0, 0, 0`):** Silence
+| Instrument | Fingers | Sound |
+|---|---|---|
+| Bansuri | 1 0 0 0 | sustained, 3 harmonics |
+| Sitar | 1 1 0 0 | plucked, repeats every 0.6s, 7 harmonics |
+| Harmonium | 1 1 1 0 | sustained, 6 harmonics |
+| Piano | 1 1 1 1 | decaying, repeats every 0.8s, 5 harmonics |
+| Guitar | 1 0 0 1 | plucked, repeats every 0.5s, 5 harmonics |
+| Santoor | 0 0 0 1 | short, repeats every 0.2s, 5 harmonics |
+
+A fist (0 0 0 0) mutes the instrument.
 
 ---
 
@@ -80,17 +82,17 @@ On the hosted page the phone pairs with a QR code instead, and Phyphox is not ne
 
 ---
 
-##  Project Structure & Build Progression
+## Project Structure
 
-- `stage1.py` → `stage4.py` — Early lid-angle tracking & audio synthesis prototypes
-- `phone.py` — Standalone Phyphox accelerometer angle reader
-- `hand1.py` — Standalone MediaPipe hand landmark & finger-count test
-- `air.py` — Combined camera-based tilt + hand-tracking prototype
-- `final.py` — Phyphox + MediaPipe + dual-instrument synthesis
-- `app.py` — Full multi-instrument backend server, live camera feed, and audio engine (also PyInstaller-compatible via `sys._MEIPASS`)
-- `index.html` — Redesigned 3D cosmic web UI + browser Web Audio, MediaPipe JS, and WebRTC QR pairing
-- `hand_landmarker.task` — MediaPipe HandLandmarker model file
-- `requirements.txt` — Python dependencies
+- stage1.py to stage4.py: camera-based lid tracking and the first audio attempts. stage4 measures the lid from camera features instead of frame shifting, which I replaced with the phone accelerometer afterwards.
+- phone.py: prints the lid angle from Phyphox in the terminal.
+- hand1.py: hand landmarks and finger count, nothing else.
+- air.py: camera lid tracking and hand control together.
+- final.py: Phyphox plus hand control, two instruments.
+- app.py: the real one. HTTP server, Phyphox reader, hand tracking, six instruments.
+- index.html: the web studio. Web Audio, MediaPipe in JS, QR pairing, Three.js stage.
+- hand_landmarker.task: the MediaPipe model.
+- requirements.txt: Python packages, no versions pinned
 
 ---
 
