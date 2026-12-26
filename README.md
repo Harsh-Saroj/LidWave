@@ -1,9 +1,9 @@
-# LidWave 
+# LidWave
 
-A real-time **spatial gesture & tilt-controlled musical instrument** that turns your **laptop lid** into a pitch controller and your **webcam** into a hand-tracking volume & instrument deck.
+A laptop that plays music. The lid angle picks the note, your hand in front of the webcam sets the volume, and your fingers pick the instrument. The lid angle comes from a phone sitting on the lid.
 
-- **Live Web Studio:** https://lidwave.surge.sh
-- **Standalone Windows App (`LidWave.exe`):** Download from [GitHub Releases](https://github.com/Harsh-Saroj/LidWave/releases) (no Python or terminal commands required).
+- Live page: https://lidwave.surge.sh
+- Windows build: [LidWave.exe](https://github.com/Harsh-Saroj/LidWave/releases) (no Python needed).
 
 ---
 
