@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LidWave — Spatial Gesture Instrument Studio</title>
-<meta name="description" content="A cosmic 3D gesture- and tilt-controlled musical instrument studio inspired by JUNKBRANDING.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<meta name="description" content="A 3D gesture and tilt controlled musical instrument studio. The lid picks the note, your hand sets the volume."><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -479,7 +478,7 @@ body::before {
   transition: opacity 0.08s ease;
 }
 
-/* Micro-HUD Top Navigation (JUNKBRANDING style) */
+/* Top navigation bar*/
 .topbar {
   position: fixed;
   top: 0;
@@ -1817,7 +1816,7 @@ footer strong {
   </div>
 </div>
 
-<!-- Ultra-compact JUNKBRANDING-style micro-nav -->
+<!-- Top navigation -->
 <header class="topbar">
   <div class="brand">
     <a class="brand-mark" href="#stage">
@@ -2495,7 +2494,7 @@ async function startBrowserLive(useCamera = true) {
       ctx.drawImage(video, 0, 0, w, h);
       ctx.restore();
 
-      // Subtle warm obsidian tint for JUNKBRANDING cohesive look
+      // warm dark tint over the camera frame
       ctx.fillStyle = "rgba(8, 9, 24, 0.22)";
       ctx.fillRect(0, 0, w, h);
 
@@ -3595,9 +3594,9 @@ pollFrame();
 setTimeout(() => $("preloader").classList.add("done"), 650);
 
 /* ------------------------------------------------------------
-   REAL-TIME 3D COSMIC ORBITAL STAGE (THREE.JS + FALLBACK)
-   Signature JUNKBRANDING visual motif: Deep cosmic black/indigo
-   with glowing golden orbital arcs & morphing instrument worlds.
+   REAL-TIME 3D STAGE (THREE.JS + FALLBACK)
+   Dark indigo background, glowing golden orbital arcs,
+   morphing instrument shapes.
 ------------------------------------------------------------ */
 function startFallback2D() {
   const c = $("fallback-canvas");
@@ -3721,7 +3720,7 @@ async function initThree() {
   rig.position.y = window.innerWidth <= 780 ? 1.55 : 1.18;
   scene.add(rig);
 
-  // Signature JUNKBRANDING Glowing Golden Orbital Arcs
+  // Glowing Golden Orbital Arcs
   const arcMatMain = new THREE.MeshBasicMaterial({
     color: 0xffd584,
     transparent: true,
